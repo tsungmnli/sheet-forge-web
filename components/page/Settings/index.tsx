@@ -153,39 +153,47 @@ export function SettingsClient() {
             {data.exams.map((e) => {
               const opened = e.state === 'active';
               const last = formatDate(e.last_used_at);
-              return (
+              const body = (
+                <Group justify="space-between" wrap="nowrap" gap="md" align="flex-start">
+                  <Stack gap={2} style={{ minWidth: 0 }}>
+                    <Group gap={6} wrap="nowrap">
+                      <Text size="sm" fw={500} truncate>
+                        {e.title ?? '삭제된 시험지'}
+                      </Text>
+                      {e.state === 'trash' && (
+                        <Badge size="xs" variant="light" color="gray">
+                          휴지통
+                        </Badge>
+                      )}
+                      {e.state === 'purged' && (
+                        <Badge size="xs" variant="light" color="gray">
+                          삭제됨
+                        </Badge>
+                      )}
+                    </Group>
+                    <Text size="sm" c="dimmed">
+                      {[e.student, last && `마지막 사용 ${last}`].filter(Boolean).join(' · ')}
+                    </Text>
+                  </Stack>
+                  <Text size="sm" style={{ flexShrink: 0 }}>
+                    {redraws(e) > 0 ? `그림 다시 그리기 ${timesText(redraws(e))}` : '읽기만 사용'}
+                  </Text>
+                </Group>
+              );
+              return opened ? (
                 <Paper
                   key={e.exam_id}
                   withBorder
                   radius="md"
                   p="sm"
-                  {...(opened ? { component: Link, href: `/exams/${e.exam_id}` } : {})}
+                  component={Link}
+                  href={`/exams/${e.exam_id}`}
                 >
-                  <Group justify="space-between" wrap="nowrap" gap="md" align="flex-start">
-                    <Stack gap={2} style={{ minWidth: 0 }}>
-                      <Group gap={6} wrap="nowrap">
-                        <Text size="sm" fw={500} truncate>
-                          {e.title ?? '삭제된 시험지'}
-                        </Text>
-                        {e.state === 'trash' && (
-                          <Badge size="xs" variant="light" color="gray">
-                            휴지통
-                          </Badge>
-                        )}
-                        {e.state === 'purged' && (
-                          <Badge size="xs" variant="light" color="gray">
-                            삭제됨
-                          </Badge>
-                        )}
-                      </Group>
-                      <Text size="sm" c="dimmed">
-                        {[e.student, last && `마지막 사용 ${last}`].filter(Boolean).join(' · ')}
-                      </Text>
-                    </Stack>
-                    <Text size="sm" style={{ flexShrink: 0 }}>
-                      {redraws(e) > 0 ? `그림 다시 그리기 ${timesText(redraws(e))}` : '읽기만 사용'}
-                    </Text>
-                  </Group>
+                  {body}
+                </Paper>
+              ) : (
+                <Paper key={e.exam_id} withBorder radius="md" p="sm">
+                  {body}
                 </Paper>
               );
             })}

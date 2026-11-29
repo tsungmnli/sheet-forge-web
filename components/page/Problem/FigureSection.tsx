@@ -5,7 +5,9 @@ import { IconRotate, IconX } from '@tabler/icons-react';
 
 import { AddFigureButton, FigureEditor, displayFigureUrl } from '@/components/common/FigureEditor';
 import { confirmDialog } from '@/lib/confirm';
+import { redrawHint } from '@/lib/format';
 import type { FigureOut, RemovedFigureOut } from '@/lib/types';
+import { useTodayUsage } from '@/lib/useTodayUsage';
 
 import classes from './Problem.module.css';
 import type { useProblemFigures } from './hooks/useProblemFigures';
@@ -19,10 +21,20 @@ interface Props {
   // 확정됐거나 읽는 중이면 true (그림 작업 중인 것은 figs.figureBusy가 따로 있다)
   locked: boolean;
   figs: Figures;
+  // 그림 id → AI로 다시 그리기 페이지 주소
+  redrawHrefFor: (figureId: string) => string;
 }
 
 // 그림: 정리 세기·범위·지우개 편집, 추가, 지운 그림 되살리기
-export function FigureSection({ figures, removedFigures, cropUrl, locked, figs }: Props) {
+export function FigureSection({
+  figures,
+  removedFigures,
+  cropUrl,
+  locked,
+  figs,
+  redrawHrefFor,
+}: Props) {
+  const { today } = useTodayUsage();
   const {
     figureBusy,
     pickFigureLevel,
@@ -33,6 +45,7 @@ export function FigureSection({ figures, removedFigures, cropUrl, locked, figs }
     restoreFigure,
     discardRemovedFigure,
     deleteFigure,
+    undoFigureRedraw,
   } = figs;
   const disabled = locked || figureBusy;
 
@@ -55,6 +68,9 @@ export function FigureSection({ figures, removedFigures, cropUrl, locked, figs }
             onDelete={() => deleteFigure(fig.id)}
             onSaveErased={(blob) => saveFigureErased(fig.id, blob)}
             onResetErased={() => resetFigureErased(fig.id)}
+            redrawHref={redrawHrefFor(fig.id)}
+            redrawHint={redrawHint(today)}
+            onUndoRedraw={() => undoFigureRedraw(fig.id)}
           />
         ))
       ) : (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiFetch, friendlyError } from '@/lib/api';
 import { notify } from '@/lib/notify';
+import { undoRedraw } from '@/lib/redraw';
 import type { ProblemOut } from '@/lib/types';
 import { notifyChanged, type useProblemData } from './useProblemData';
 
@@ -284,6 +285,25 @@ export function useProblemFigures(problemId: string, data: ProblemData) {
     [problem, updateEtag, setProblem, setBlockers],
   );
 
+  // --- AI로 다시 그린 그림 되돌리기: 적용 직전의 편집본(지우개 작업 포함)으로 돌아간다. 성공하면 true ---
+  const undoFigureRedraw = useCallback(
+    async (fid: string): Promise<boolean> => {
+      if (!problem) return false;
+      setFigureBusy(true);
+      const res = await undoRedraw(problem.id, fid);
+      setFigureBusy(false);
+      if (res.data) {
+        updateEtag(res.etag || res.data.version.toString());
+        setProblem(res.data);
+        setBlockers(res.data.checks.blockers);
+        return true;
+      }
+      if (res.error) warnFigure(friendlyError(res.error));
+      return false;
+    },
+    [problem, updateEtag, setProblem, setBlockers],
+  );
+
   // --- 그림 삭제 ---
   const deleteFigure = useCallback(
     async (fid: string) => {
@@ -330,5 +350,6 @@ export function useProblemFigures(problemId: string, data: ProblemData) {
     restoreFigure,
     discardRemovedFigure,
     deleteFigure,
+    undoFigureRedraw,
   };
 }

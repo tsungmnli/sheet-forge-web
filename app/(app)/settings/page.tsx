@@ -1,9 +1,9 @@
-import type { Metadata } from "next";
+import type { Metadata } from 'next';
 
-import { PlaceholderPage } from "@/components/common/PlaceholderPage";
+import { SettingsClient } from '@/components/page/Settings';
 
-export const metadata: Metadata = { title: "설정" };
+export const metadata: Metadata = { title: '설정' };
 
 export default function SettingsPage() {
-  return <PlaceholderPage title="설정" />;
+  return <SettingsClient />;
 }

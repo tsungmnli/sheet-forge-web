@@ -84,6 +84,7 @@ export function ProblemClient({ examId, problemId }: { examId: string; problemId
               cropUrl={cropUrl}
               locked={isConfirmed || isRecognizing}
               figs={figs}
+              redrawHrefFor={(id) => `/exams/${examId}/problems/${problemId}/figures/${id}/redraw`}
             />
 
             <ChoiceSection

@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import {
   Button,
   ColorSwatch,
@@ -17,8 +18,10 @@ import {
 import {
   IconAdjustments,
   IconAlertCircle,
+  IconChevronRight,
   IconCrop,
   IconEraser,
+  IconSparkles,
   IconTrash,
   IconX,
 } from '@tabler/icons-react';
@@ -58,6 +61,11 @@ interface FigureEditorProps {
   onSaveErased: (blob: Blob) => Promise<boolean>;
   // 낙서 지우개: 저장된 지운 흔적 버리기. 성공하면 true.
   onResetErased: () => Promise<boolean>;
+  // AI로 다시 그리기 페이지 주소(없으면 버튼을 숨긴다)와 버튼 옆에 보일 "오늘 n번 남음 · 약 x원"
+  redrawHref?: string;
+  redrawHint?: string;
+  // 적용한 AI 그림 되돌리기. 성공하면 true.
+  onUndoRedraw?: () => Promise<boolean>;
 }
 
 export function FigureEditor({
@@ -70,6 +78,9 @@ export function FigureEditor({
   onDelete,
   onSaveErased,
   onResetErased,
+  redrawHref,
+  redrawHint,
+  onUndoRedraw,
 }: FigureEditorProps) {
   const [showRegion, setShowRegion] = useState(false);
   const [showEraser, setShowEraser] = useState(false);
@@ -79,6 +90,10 @@ export function FigureEditor({
   const eraseColor = cleanColor === 'erase' || cleanColor === 'pick';
   const isProcessing = fig.state === 'processing';
   const isFailed = fig.state === 'failed';
+  const redrawState = fig.redraw?.state;
+  const redrawRunning = redrawState === 'running';
+  // AI가 이 그림을 만드는 중에는 서버가 고치기를 막는다(보낸 그림이 바뀌지 않게). 취소하면 다시 고칠 수 있다.
+  const editBlocked = isProcessing || redrawRunning;
   const previewUrl = displayFigureUrl(fig);
   // 어떤 상태의 그림에서도 지울 수 있다(원본, 색이 남은 그림 포함). 지우개는 지금 보이는 그림 위에서 일하고,
   // 서버도 같은 규칙으로 바탕을 고른다. 연필·검정 낙서는 색으로 못 지우므로 이쪽이 유일한 방법이다.
@@ -90,7 +105,8 @@ export function FigureEditor({
   const confirmLoss = async (action: 'level' | 'region'): Promise<boolean> => {
     if (!eraserDirty && !fig.erased) return true;
     let message: string;
-    if (eraserDirty && fig.erased)
+    if (fig.redrawn && !eraserDirty) message = 'AI로 다시 그린 그림이 사라져요. 계속할까요?';
+    else if (eraserDirty && fig.erased)
       message = '저장하지 않은 지우기와 저장된 지운 흔적이 모두 사라져요. 계속할까요?';
     else if (eraserDirty) message = '저장하지 않은 지우기가 사라져요. 계속할까요?';
     else if (action === 'level')
@@ -164,7 +180,7 @@ export function FigureEditor({
   // 옛 그림은 색 유지본이 없고, 색을 지우면 거의 남지 않는 그림은 색을 지운 정리본이 없을 수 있다.
   const otherColor: 'keep' | 'erase' = eraseColor ? 'keep' : 'erase';
   const otherLevels = [1, 2, 3, 4].filter((lv) => !!fig.levels?.[levelKey(lv, otherColor)]);
-  const switchDisabled = disabled || isProcessing || otherLevels.length === 0;
+  const switchDisabled = disabled || editBlocked || otherLevels.length === 0;
   const switchHint =
     hasLevels && otherLevels.length === 0
       ? fig.clean_color == null
@@ -200,7 +216,7 @@ export function FigureEditor({
     px: 'sm',
     variant: active ? ('filled' as const) : ('default' as const),
     color: active ? 'dark' : 'gray',
-    disabled: disabled || isProcessing,
+    disabled: disabled || editBlocked,
   });
 
   return (
@@ -227,10 +243,27 @@ export function FigureEditor({
           )}
         </div>
 
-        {fig.erased && !isProcessing && (
+        {fig.erased && !fig.redrawn && !isProcessing && (
           <Group gap={4} wrap="nowrap" c="dimmed">
             <IconEraser size={13} style={{ flexShrink: 0 }} />
             <Text size="sm">낙서 지우개로 고친 그림이에요.</Text>
+          </Group>
+        )}
+
+        {fig.redrawn && !isProcessing && (
+          <Group gap={4} wrap="nowrap" c="dimmed">
+            <IconSparkles size={13} style={{ flexShrink: 0 }} />
+            <Text size="sm">AI로 다시 그린 그림이에요.</Text>
+            {onUndoRedraw && (
+              <Button
+                variant="subtle"
+                size="compact-sm"
+                disabled={disabled}
+                onClick={() => void onUndoRedraw()}
+              >
+                되돌리기
+              </Button>
+            )}
           </Group>
         )}
 
@@ -282,7 +315,7 @@ export function FigureEditor({
                       color={c.rgb}
                       size={30}
                       aria-label={on ? '지우는 색' : '남기는 색'}
-                      disabled={disabled || isProcessing || cleanLevel === 0}
+                      disabled={disabled || editBlocked || cleanLevel === 0}
                       onClick={() => toggleHue(c.hue)}
                       style={{ cursor: 'pointer', opacity: on ? 1 : 0.45 }}
                     >
@@ -303,7 +336,7 @@ export function FigureEditor({
                   key={level}
                   className={classes.level}
                   data-selected={selected || undefined}
-                  disabled={disabled || isProcessing || noImage}
+                  disabled={disabled || editBlocked || noImage}
                   onClick={async () => {
                     if (await confirmLoss('level')) onPickLevel(level);
                   }}
@@ -344,6 +377,34 @@ export function FigureEditor({
               낙서 지우개
             </Button>
           )}
+          {redrawHref && !isProcessing && !isFailed && (
+            <>
+              <Button
+                component={Link}
+                href={redrawHref}
+                h={44}
+                px="sm"
+                variant={redrawState === 'preview' ? 'filled' : 'default'}
+                leftSection={redrawRunning ? <Loader size={14} /> : <IconSparkles size={14} />}
+                rightSection={<IconChevronRight size={14} />}
+                // 만드는 중·미리보기 도착은 잠겨 있어도 들어가서 볼 수 있다
+                disabled={disabled && !(redrawRunning || redrawState === 'preview')}
+              >
+                {redrawRunning
+                  ? 'AI가 만드는 중…'
+                  : redrawState === 'preview'
+                    ? '미리보기 도착'
+                    : fig.redrawn
+                      ? 'AI 그림 보기'
+                      : 'AI로 다시 그리기'}
+              </Button>
+              {redrawHint && !fig.redrawn && !redrawRunning && redrawState !== 'preview' && (
+                <Text size="xs" c="dimmed">
+                  {redrawHint}
+                </Text>
+              )}
+            </>
+          )}
           <Button
             h={44}
             px="sm"
@@ -363,7 +424,7 @@ export function FigureEditor({
             key={(fig.bbox ?? []).join(',')}
             fig={fig}
             cropUrl={cropUrl}
-            disabled={disabled}
+            disabled={disabled || redrawRunning}
             onRegionEdit={async (bbox) => {
               if (!(await confirmLoss('region'))) return;
               setShowRegion(false); // 다시 정리를 시작하면 범위 고치기 패널은 닫는다
@@ -382,7 +443,7 @@ export function FigureEditor({
           <FigureEraser
             srcUrl={previewUrl}
             erased={!!fig.erased}
-            disabled={disabled}
+            disabled={disabled || redrawRunning}
             onSave={onSaveErased}
             onResetErased={onResetErased}
             onDirtyChange={setEraserDirty}

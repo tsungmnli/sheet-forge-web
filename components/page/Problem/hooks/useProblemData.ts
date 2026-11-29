@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiFetch, friendlyError } from '@/lib/api';
 import { notify } from '@/lib/notify';
+import { isRedrawRunning } from '@/lib/redraw';
 import type { BlockerOut, ContentOut, ContentPutIn, NeighborsOut, ProblemOut } from '@/lib/types';
 
 // 이 화면의 동작 실패는 알림으로 띄운다. 값이 아니라 고정된 함수라서 아래 훅들의 deps에 그대로 넣어도 된다.
@@ -48,7 +49,11 @@ export function useProblemData(examId: string, problemId: string) {
         setProblem(res.data);
         updateEtag(res.etag || res.data.version.toString());
         setBlockers(res.data.checks.blockers);
-        if (res.data.poll_after_ms && res.data.status === 'recognizing') {
+        // 읽는 중이거나 AI가 그림을 만드는 중이면 서버가 알려 준 시간 뒤에 다시 불러 확인한다
+        if (
+          res.data.poll_after_ms &&
+          (res.data.status === 'recognizing' || isRedrawRunning(res.data.content.figures))
+        ) {
           if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
           pollTimerRef.current = setTimeout(() => load(), res.data.poll_after_ms!);
         }

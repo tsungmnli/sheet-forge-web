@@ -317,7 +317,9 @@ export interface FigureOut {
   pick_ref?: string | null; // pick일 때 고른 색을 지운 정리본
   palette?: { hue: number; rgb: string; share: number }[] | null; // 그림의 주요 색 견본
   clean_color?: 'keep' | 'erase' | 'pick' | null; // 색 처리: keep = 색 유지, erase = 색 낙서 지움(없으면 erase, 옛 그림)
-  erased?: boolean; // 낙서 지우개로 고친 그림이면 true(clean_ref가 지운 결과)
+  erased?: boolean; // 낙서 지우개로 고치거나 AI로 다시 그린 그림이면 true(clean_ref가 그 결과)
+  redrawn?: boolean; // AI로 다시 그려 적용한 그림이면 true(erased도 true). 되돌리기는 POST …/redraw/undo
+  redraw?: RedrawOut | null; // AI 그림 복원 상태(없으면 요청한 적 없음)
   state?: 'processing' | 'ready' | 'failed';
 }
 
@@ -416,6 +418,8 @@ export interface MeOut {
   id: string;
   display_name: string;
   email?: string;
+  // 선생님(기본) 또는 개발자. 옛 서버는 안 줄 수 있다(없으면 선생님으로 본다)
+  role?: 'teacher' | 'developer';
 }
 
 export interface InviteOut {
@@ -426,4 +430,260 @@ export interface AuthUserOut {
   id: string;
   display_name: string;
   email: string;
+}
+
+// ---------- 그림 AI 복원 ----------
+export interface RedrawUsageOut {
+  model?: string | null;
+  status: string;
+  input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number;
+  image_output_tokens: number;
+  total_tokens: number;
+  latency_ms: number;
+}
+
+export interface RedrawErrorOut {
+  code: string;
+  message: string; // 선생님께 보일 쉬운 문장
+  detail?: string | null; // 차단 종류 이름(SAFETY 등)
+}
+
+export interface RedrawOut {
+  id: string;
+  // running = 만드는 중(문제를 다시 불러 확인), preview = 미리보기, failed = 실패(error), applied = 적용됨
+  state: 'running' | 'preview' | 'failed' | 'applied';
+  memo: string;
+  requested_at?: string | null;
+  source_ref?: string | null; // AI에 보낸 그림(요청 때 화면에 보이던 편집본)
+  preview_ref?: string | null; // preview일 때만
+  ratio_drift?: number | null; // 보낸 그림과 가로세로 비율 차이(%). 크면 모양이 달라졌을 수 있다
+  image_count?: number | null;
+  usage?: RedrawUsageOut | null;
+  error?: RedrawErrorOut | null;
+}
+
+export interface FigureRedrawIn {
+  memo?: string | null;
+}
+
+export interface RedrawCallOut {
+  id: number;
+  created_at: string;
+  model: string;
+  status: string;
+  input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number;
+  image_output_tokens: number;
+  total_tokens: number;
+  latency_ms: number;
+  cost_usd: number | null;
+}
+
+export interface FigureRedrawUsageOut {
+  figure_id: string;
+  total: TokenTotalOut;
+  calls: RedrawCallOut[]; // 오래된 것부터. 다시 만들 때마다 한 줄씩 늘어난다
+}
+
+// ---------- 사용량 ----------
+export interface TokenTotalOut {
+  calls: number;
+  input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number;
+  total_tokens: number;
+  image_output_tokens: number;
+  latency_ms: number;
+  failed_calls: number;
+  failed_tokens: number;
+  unknown_calls: number;
+  cost_usd: number | null; // 추정 비용(단가를 아는 호출만). 선생님 계정에는 서버가 null로 내린다
+  unpriced_calls: number; // 단가를 몰라 cost_usd에서 빠진 호출. 0보다 크면 "이상"으로 보여 줄 것
+}
+
+export interface CallTotalOut extends TokenTotalOut {
+  call: string; // segment | read | repair | redraw
+}
+
+export interface ModelTotalOut extends CallTotalOut {
+  model: string;
+}
+
+export interface StatusTotalOut extends TokenTotalOut {
+  status: string;
+}
+
+export interface PageUsageOut {
+  page_id: string;
+  order: number | null; // 지운 사진은 null
+  deleted: boolean;
+  total: TokenTotalOut;
+  by_call: CallTotalOut[];
+}
+
+export interface ExamUsageOut {
+  exam_id: string;
+  total: TokenTotalOut;
+  pages: PageUsageOut[];
+  unassigned: TokenTotalOut; // 사진을 알 수 없는 기록
+  by_model: ModelTotalOut[]; // 개발자용
+  by_status: StatusTotalOut[]; // 개발자용
+  coverage: 'partial'; // 서버가 아는 것만 센 값이라 청구액과 다를 수 있다
+  last_recorded_at: string | null;
+}
+
+export interface QuotaOut {
+  limit: number;
+  used: number;
+  remaining: number;
+}
+
+export interface RedrawEstimateOut {
+  model: string;
+  basis: 'history' | 'default'; // default = 기록이 없어 대략값
+  sample_size: number;
+  input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number;
+  image_output_tokens: number;
+  total_tokens: number;
+  cost_usd: number | null; // 모델 단가를 모르면 null
+}
+
+export interface RedrawQuotaOut extends QuotaOut {
+  estimate: RedrawEstimateOut;
+}
+
+export interface TodayUsageOut {
+  day: string; // 한국 시간 기준 날짜
+  resets_at: string; // 한도가 다시 차는 시각(다음 날 한국 시간 0시)
+  redraw: RedrawQuotaOut;
+  read: QuotaOut;
+  total: TokenTotalOut;
+}
+
+export interface OthersOut {
+  exam_count: number;
+  total: TokenTotalOut;
+}
+
+export interface ExamCompareItemOut {
+  exam_id: string;
+  title: string | null; // 영구 삭제된 시험지는 null
+  student: string | null;
+  state: 'active' | 'trash' | 'purged';
+  page_count: number;
+  total: TokenTotalOut;
+  by_call: CallTotalOut[];
+  cost_per_page_usd: number | null;
+  last_used_at: string | null;
+}
+
+export interface ExamCompareOut {
+  days: number;
+  since: string;
+  sort: 'cost' | 'tokens' | 'recent';
+  total: TokenTotalOut;
+  exams: ExamCompareItemOut[];
+  others: OthersOut;
+  unassigned: TokenTotalOut;
+  coverage: 'partial';
+}
+
+// ---------- 개발자 전용 ----------
+export interface UserUsageItemOut {
+  owner_id: string;
+  email: string | null; // 계정 행이 없는 기록은 null
+  role: 'teacher' | 'developer' | null;
+  total: TokenTotalOut;
+  redraw_calls: number;
+  last_used_at: string | null;
+}
+
+export interface UnpricedModelOut {
+  call: string;
+  model: string;
+  calls: number; // 단가가 없어 합계에서 빠진 호출 수
+}
+
+export interface UserUsageOut {
+  days: number;
+  since: string;
+  total: TokenTotalOut;
+  users: UserUsageItemOut[];
+  others_users: number;
+  unpriced: UnpricedModelOut[]; // 비어 있지 않으면 total.cost_usd는 실제보다 작다
+  coverage: 'partial';
+}
+
+export interface PriceOut {
+  model: string;
+  input: number;
+  output: number;
+  image_output: number | null; // null이면 output 단가를 쓴다
+  source: 'default' | 'env';
+}
+
+export interface ModelPricedOut {
+  use: string; // segment | read | reread | redraw
+  model: string;
+  priced: boolean; // false면 이 호출의 비용은 계산에서 빠진다
+}
+
+export interface PricesOut {
+  unit: string;
+  prices: PriceOut[];
+  models: ModelPricedOut[];
+  config_error: string | null;
+}
+
+export interface LedgerItemOut {
+  id: number;
+  created_at: string;
+  job_kind: string;
+  call: string;
+  model: string;
+  status: string;
+  exam_id: string | null;
+  page_id: string | null;
+  target_id: string;
+  input_tokens: number;
+  output_tokens: number;
+  thinking_tokens: number;
+  image_output_tokens: number;
+  total_tokens: number;
+  latency_ms: number;
+  cost_usd: number | null;
+}
+
+export interface LedgerOut {
+  items: LedgerItemOut[]; // 최신순
+  next_cursor: number | null; // 다음 쪽은 ?cursor=이 값
+  total: TokenTotalOut; // 거른 조건 전체의 합계
+}
+
+export interface PromptImageOut {
+  ref: string;
+  bytes: number;
+  mime_type: string;
+  width: number | null;
+  height: number | null;
+}
+
+export interface RedrawPromptOut {
+  engine: string; // fake | real
+  model: string;
+  prompt_version: string;
+  memo: string;
+  prompt: string;
+  prompt_chars: number;
+  image: PromptImageOut | null; // 함께 보낼 그림(편집본)
+  would_bill: boolean;
+  can_request: boolean;
+  blockers: string[]; // FIGURE_NOT_READY · REDRAW_BUSY · REDRAW_APPLIED · REDRAW_LIMIT
+  remaining_today: number;
+  estimate: RedrawEstimateOut;
 }

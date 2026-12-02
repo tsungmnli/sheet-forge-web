@@ -4,10 +4,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { apiFetch, friendlyError } from '@/lib/api';
-import { choiceInlinePath, stemBoxPath, stemInlinePath, stemTableCellPath } from '@/lib/stemPath';
+import {
+  choiceInlinePath,
+  stemBoxPath,
+  stemInlinePath,
+  stemTableCaptionPath,
+  stemTableCellPath,
+} from '@/lib/stemPath';
 import {
   isBoxBlock,
-  isParagraphBlock,
+  isTextBlock,
   isTableBlock,
   type MathCheckIn,
   type MathCheckOut,
@@ -45,7 +51,7 @@ export function useProblemActions(examId: string, data: ProblemData) {
     if (!problem) return;
     const items: { latex: string; path: string }[] = [];
     problem.content.stem.forEach((blk, bi) => {
-      if (isParagraphBlock(blk)) {
+      if (isTextBlock(blk)) {
         blk.inlines.forEach((il, ii) => {
           if (il.t === 'math' && il.latex) {
             items.push({ latex: il.latex, path: stemInlinePath(bi, ii) });
@@ -60,6 +66,11 @@ export function useProblemActions(examId: string, data: ProblemData) {
           });
         });
       } else if (isTableBlock(blk)) {
+        (blk.caption ?? []).forEach((il, ii) => {
+          if (il.t === 'math' && il.latex) {
+            items.push({ latex: il.latex, path: stemTableCaptionPath(bi, ii) });
+          }
+        });
         blk.rows.forEach((row, r) => {
           row.forEach((cell, c) => {
             cell.forEach((il, ii) => {

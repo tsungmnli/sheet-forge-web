@@ -50,6 +50,7 @@ export function useExam(examId: string) {
             .map((it) => ({
               id: it.segment_id,
               number: it.number || '',
+              kind: it.kind ?? null,
               bbox: it.bbox,
               status: STATUS[it.state],
             })),
@@ -57,6 +58,7 @@ export function useExam(examId: string) {
         problems: (q.data?.items ?? []).map((it, i): Problem => ({
           id: it.segment_id,
           number: it.number || i + 1,
+          kind: it.kind ?? null,
           status: STATUS[it.state],
           content: it.preview_tex || it.preview,
           problemId: it.problem_id,

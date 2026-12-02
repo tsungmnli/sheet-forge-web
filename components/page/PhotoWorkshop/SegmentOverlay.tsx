@@ -4,6 +4,7 @@ import { useRef, type PointerEvent } from 'react';
 import { IconCheck } from '@tabler/icons-react';
 
 import { applyDrag, BoxHandles, type DragMode } from '@/components/common/BoxHandles';
+import { kindNumberLabel } from '@/lib/segmentKind';
 import type { SegmentOut } from '@/lib/types';
 import { SEG_MIN, type WorkshopMode } from './hooks/usePhotoWorkshop';
 import classes from './PhotoWorkshop.module.css';
@@ -106,9 +107,9 @@ export function SegmentOverlay({
               onSegmentClick(seg.id);
             }}
           >
-            {seg.number && (
+            {(seg.number || seg.kind === 'essay') && (
               <span className={classes.number} data-picked={isPicked || undefined}>
-                {seg.number}
+                {kindNumberLabel(seg.number, seg.kind)}
               </span>
             )}
             {editable && <BoxHandles anchor="corner" onDown={(m) => onDown(seg, m)} />}

@@ -1,20 +1,14 @@
-"use client";
+'use client';
 
-import {
-  Button,
-  Card,
-  Group,
-  Stack,
-  Text,
-  ThemeIcon,
-} from "@mantine/core";
-import { IconCamera, IconPhotoPlus, IconTrash, IconUpload } from "@tabler/icons-react";
+import { Button, Card, Group, Stack, Text, ThemeIcon } from '@mantine/core';
+import { IconCamera, IconPhotoPlus, IconTrash, IconUpload } from '@tabler/icons-react';
 
-import type { Exam } from "@/lib/examData";
-import classes from "./Exam.module.css";
+import type { Exam } from '@/lib/examData';
+import { kindNumberLabel } from '@/lib/segmentKind';
+import classes from './Exam.module.css';
 
 interface Props {
-  photos: Exam["photos"];
+  photos: Exam['photos'];
   uploading: { done: number; total: number } | null;
   onOpen: (pageId: string) => void;
   onAdd: () => void;
@@ -47,7 +41,7 @@ export function PhotoArea({
         onDragOver={(e) => e.preventDefault()}
         onDrop={(e) => {
           e.preventDefault();
-          onDrop(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith("image/")));
+          onDrop(Array.from(e.dataTransfer.files).filter((f) => f.type.startsWith('image/')));
         }}
       >
         <Stack align="center" justify="center" gap={12} px="lg" py={40}>
@@ -67,7 +61,7 @@ export function PhotoArea({
               onClick={onAdd}
               loading={!!uploading}
             >
-              {uploadLabel("파일 선택")}
+              {uploadLabel('파일 선택')}
             </Button>
             <Button
               variant="light"
@@ -100,12 +94,12 @@ export function PhotoArea({
           onClick={onAdd}
           loading={!!uploading}
         >
-          {uploadLabel("사진 추가")}
+          {uploadLabel('사진 추가')}
         </Button>
       </Group>
       <Text size="sm" c="dimmed" mb={12}>
-        네모는 문제로 만들 영역이에요. 색은 문제 상태를 뜻해요. 파랑은 읽기 전, 주황은 확인
-        필요, 초록은 확인 완료, 빨강은 읽기 실패예요.
+        네모는 문제로 만들 영역이에요. 색은 문제 상태를 뜻해요. 파랑은 읽기 전, 주황은 확인 필요,
+        초록은 확인 완료, 빨강은 읽기 실패예요.
       </Text>
       <Group gap={16} wrap="wrap" align="flex-start">
         {photos.map((ph) => {
@@ -116,7 +110,7 @@ export function PhotoArea({
                 {ph.url ? (
                   // 썸네일은 API가 내려주는 주소라 next/image 최적화 대상이 아니다.
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img src={ph.url} alt={ph.name} style={{ width: "100%", display: "block" }} />
+                  <img src={ph.url} alt={ph.name} style={{ width: '100%', display: 'block' }} />
                 ) : (
                   <div className={classes.photoWait}>사진을 정리하는 중이에요…</div>
                 )}
@@ -132,7 +126,11 @@ export function PhotoArea({
                       height: `${(r.bbox[3] - r.bbox[1]) * 100}%`,
                     }}
                   >
-                    {r.number && <span className={classes.regionNumber}>{r.number}</span>}
+                    {(r.number || r.kind === 'essay') && (
+                      <span className={classes.regionNumber}>
+                        {kindNumberLabel(r.number, r.kind)}
+                      </span>
+                    )}
                   </div>
                 ))}
               </div>
@@ -141,7 +139,7 @@ export function PhotoArea({
                   {ph.name}
                 </Text>
                 <Text size="xs" c="dimmed">
-                  {regions.length > 0 ? `문제 ${regions.length}개 골랐어요` : "고른 문제 없음"}
+                  {regions.length > 0 ? `문제 ${regions.length}개 골랐어요` : '고른 문제 없음'}
                 </Text>
               </Group>
               <Group gap={6} wrap="nowrap">

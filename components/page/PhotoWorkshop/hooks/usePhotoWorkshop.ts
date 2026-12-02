@@ -31,7 +31,7 @@ const STEP_BIG = 0.03;
 function sameSegments(a: SegmentOut[], b: SegmentOut[]): boolean {
   if (a.length !== b.length) return false;
   const key = (s: SegmentOut) =>
-    `${s.id}|${s.number ?? ''}|${s.bbox.map((v) => v.toFixed(4)).join(',')}`;
+    `${s.id}|${s.number ?? ''}|${s.kind ?? ''}|${s.bbox.map((v) => v.toFixed(4)).join(',')}`;
   return a.every((s, i) => key(s) === key(b[i]));
 }
 
@@ -239,6 +239,7 @@ export function usePhotoWorkshop(examId: string, pageId: string) {
         id: s.id && !s.id.startsWith('new-') ? s.id : undefined,
         bbox: s.bbox,
         number: s.number || undefined,
+        kind: s.kind ?? null, // null이면 '자동'(서버가 글 모양으로 판단)
       })),
     };
     const res = await apiFetch<SegmentsPutOut>(`/pages/${pageId}/segments`, {
@@ -281,6 +282,7 @@ export function usePhotoWorkshop(examId: string, pageId: string) {
       id: `new-${Date.now()}`,
       bbox: [0.1, 0.1, 0.3, 0.2],
       number: null,
+      kind: null,
       marked: false,
     };
     setEditSegments((prev) => [...prev, newSeg]);
@@ -316,6 +318,11 @@ export function usePhotoWorkshop(examId: string, pageId: string) {
   // 끌어서 고친 네모를 그대로 반영한다(applyDrag가 범위 안으로 맞춰 준다)
   const setSegmentBbox = useCallback((segId: string, bbox: number[]) => {
     setEditSegments((prev) => prev.map((s) => (s.id === segId ? { ...s, bbox } : s)));
+  }, []);
+
+  // 칸 종류(논술형/일반/자동)를 바꾼다. 저장 버튼을 눌러야 서버에 반영된다
+  const setSegmentKind = useCallback((segId: string, kind: 'essay' | 'normal' | null) => {
+    setEditSegments((prev) => prev.map((s) => (s.id === segId ? { ...s, kind } : s)));
   }, []);
 
   // 고른 칸을 서버에 저장된 모양으로 되돌린다(새로 만든 칸은 되돌릴 원본이 없다)
@@ -436,6 +443,7 @@ export function usePhotoWorkshop(examId: string, pageId: string) {
     deleteSegment,
     nudgeSegment,
     setSegmentBbox,
+    setSegmentKind,
     resetSegment,
     canResetSegment,
     dirty,

@@ -7,8 +7,9 @@ import { confirmDialog } from '@/lib/confirm';
 import { stemBlockPrefix, stemInlinePath } from '@/lib/stemPath';
 import {
   isBoxBlock,
-  isParagraphBlock,
+  isSubBlock,
   isTableBlock,
+  isTextBlock,
   type MathResultOut,
   type StemBlockOut,
 } from '@/lib/types';
@@ -33,12 +34,13 @@ interface Props {
 
 const BLOCK_LABEL: Record<string, string> = {
   paragraph: '문단',
+  sub: '소문항',
   box: '상자',
   table: '표',
 };
 
 function blockHasContent(blk: StemBlockOut): boolean {
-  if (isParagraphBlock(blk)) return blk.inlines.length > 0;
+  if (isTextBlock(blk)) return blk.inlines.length > 0;
   if (isBoxBlock(blk)) return blk.paragraphs.some((p) => p.inlines.length > 0);
   if (isTableBlock(blk)) return blk.rows.some((row) => row.some((cell) => cell.length > 0));
   return false;
@@ -48,6 +50,9 @@ function blockHasContent(blk: StemBlockOut): boolean {
 export function StemSection({ stem, hintPaths, mathResults, view, editing }: Props) {
   const {
     addStemParagraph,
+    addStemSub,
+    makeStemSub,
+    makeStemParagraph,
     addStemBox,
     addStemViewBox,
     addStemTable,
@@ -74,6 +79,15 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
     }
   };
 
+  // 소문항 머리부터 다음 소문항 머리 앞까지가 한 소문항이다(표·상자·문단이 사이에 있어도 이어진다)
+  const firstSubBlockIndex = stem.findIndex(isSubBlock);
+  const scopes = stem.map((blk, index) => {
+    if (isSubBlock(blk)) {
+      return 'head';
+    }
+    return firstSubBlockIndex !== -1 && index > firstSubBlockIndex ? 'inner' : 'none';
+  });
+
   return (
     <Stack gap="sm">
       <Group justify="space-between">
@@ -89,6 +103,15 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
             onClick={addStemParagraph}
           >
             문단 추가
+          </Button>
+          <Button
+            size="compact-sm"
+            variant="light"
+            color="blue"
+            leftSection={<IconPlus size={15} />}
+            onClick={addStemSub}
+          >
+            소문항 추가
           </Button>
           <Button
             size="compact-sm"
@@ -124,11 +147,27 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
         const prefix = stemBlockPrefix(bi);
         const blockHinted = [...hintPaths].some((p) => p.startsWith(prefix));
         return (
-          <Paper key={bi} className={classes.stemBlock} data-hint={blockHinted}>
+          <Paper
+            key={bi}
+            className={classes.stemBlock}
+            data-hint={blockHinted}
+            data-sub={isSubBlock(blk)}
+            data-scope={scopes[bi]}
+          >
             <Group gap="xs" mb="xs">
-              <Text size="xs" fw={600} c="dimmed">
+              <Text size="xs" fw={600} c={isSubBlock(blk) ? 'blue' : 'dimmed'}>
                 {BLOCK_LABEL[blk.type] ?? '알 수 없음'}
               </Text>
+              {isTextBlock(blk) && (
+                <Button
+                  size="compact-xs"
+                  variant="subtle"
+                  color="gray"
+                  onClick={() => (isSubBlock(blk) ? makeStemParagraph(bi) : makeStemSub(bi))}
+                >
+                  {isSubBlock(blk) ? '문단으로' : '소문항으로'}
+                </Button>
+              )}
               <ActionIcon
                 variant="subtle"
                 color="gray"
@@ -160,7 +199,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
               </ActionIcon>
             </Group>
 
-            {isParagraphBlock(blk) && (
+            {isTextBlock(blk) && (
               <>
                 <InlineRow
                   inlines={blk.inlines}
@@ -215,7 +254,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
               />
             )}
 
-            {!isParagraphBlock(blk) && !isBoxBlock(blk) && !isTableBlock(blk) && (
+            {!isTextBlock(blk) && !isBoxBlock(blk) && !isTableBlock(blk) && (
               <Text size="sm" c="dimmed">
                 지원하지 않는 블록이에요
               </Text>

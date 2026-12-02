@@ -83,6 +83,18 @@
   background: light-dark(var(--mantine-color-yellow-0), var(--mantine-color-yellow-9));
 }
 
+/* 소문항 블록: 왼쪽 막대로 문단과 구분한다(내보내면 앞에 빈 줄이 붙는다) */
+.stemBlock[data-sub='true'] {
+  border-left: 4px solid var(--mantine-color-blue-5);
+  margin-top: var(--mantine-spacing-md);
+}
+
+/* 소문항에 딸린 블록(표·상자·이어지는 문단): 안쪽으로 들이고 옅은 막대로 같은 소문항임을 보인다 */
+.stemBlock[data-scope='inner'] {
+  margin-left: var(--mantine-spacing-md);
+  border-left: 4px solid var(--mantine-color-blue-2);
+}
+
 .stemInlines {
   display: flex;
   flex-wrap: wrap;
@@ -120,6 +132,12 @@
 .stemCell {
   min-width: 80px;
   padding: 4px;
+}
+
+/* 음영 칸: 한글 출력의 회색(#D3D4D3)과 같은 색. 다크 모드에서도 글이 보이게 글자색을 고정한다 */
+.stemCellShaded {
+  background-color: #d3d4d3;
+  color: #000;
 }
 
 .colActionCell,

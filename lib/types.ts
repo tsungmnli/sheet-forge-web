@@ -154,6 +154,7 @@ export interface SegmentOut {
   id: string;
   bbox: number[];
   number?: string | null;
+  kind?: 'essay' | 'normal' | null;
   marked: boolean;
 }
 
@@ -165,6 +166,7 @@ export interface ProblemListItemOut {
   segment_id: string;
   page_id: string;
   number?: string | null;
+  kind?: 'essay' | 'normal' | null;
   bbox: number[];
   crop_url?: string | null;
   state: 'not_read' | 'recognizing' | 'needs_review' | 'confirmed' | 'failed';
@@ -217,6 +219,7 @@ export interface SegmentItemIn {
   id?: string | null;
   bbox: number[];
   number?: string | null;
+  kind?: 'essay' | 'normal' | null; // 안 보내면 서버가 그대로 둔다. null이면 '자동'
 }
 
 export interface SegmentsPutIn {
@@ -233,6 +236,7 @@ export interface ProblemSourceOut {
   segment_id: string;
   bbox: number[];
   number?: string | null;
+  kind?: 'essay' | 'normal' | null;
   crop_url?: string | null;
 }
 
@@ -266,6 +270,12 @@ export interface ParagraphBlockOut {
   inlines: InlineOut[];
 }
 
+// 소문항(1-1. (2) …) 머리 블록. 문단과 모양이 같고, 한글로 내보낼 때 위에 간격이 붙는다.
+export interface SubBlockOut {
+  type: 'sub';
+  inlines: InlineOut[];
+}
+
 export interface BoxBlockOut {
   type: 'box';
   // "<보기>" 같은 제목. 빈 문자열이면 제목 없는 상자(조건 상자)로 내보낸다.
@@ -276,6 +286,12 @@ export interface BoxBlockOut {
 export interface TableBlockOut {
   type: 'table';
   rows: InlineOut[][][];
+  // 칸 합치기 [[행, 열, 세로 칸 수, 가로 칸 수], ...] (0부터). 없으면 합친 칸이 없다.
+  merges?: number[][];
+  // 표 제목(표 위에 따로 인쇄된 글). 한글의 표 캡션이 된다. 없으면 제목이 없다.
+  caption?: InlineOut[];
+  // 회색 음영 {rows, cols}(0부터). 없으면 음영이 없다.
+  shade?: { rows?: number[]; cols?: number[] };
 }
 
 export interface UnknownBlockOut {
@@ -283,10 +299,20 @@ export interface UnknownBlockOut {
   [key: string]: unknown;
 }
 
-export type StemBlockOut = ParagraphBlockOut | BoxBlockOut | TableBlockOut | UnknownBlockOut;
+export type StemBlockOut =
+  ParagraphBlockOut | SubBlockOut | BoxBlockOut | TableBlockOut | UnknownBlockOut;
 
 export function isParagraphBlock(b: StemBlockOut): b is ParagraphBlockOut {
   return b.type === 'paragraph';
+}
+
+export function isSubBlock(b: StemBlockOut): b is SubBlockOut {
+  return b.type === 'sub';
+}
+
+// 글 조각(inlines)을 가진 블록: 문단·소문항
+export function isTextBlock(b: StemBlockOut): b is ParagraphBlockOut | SubBlockOut {
+  return b.type === 'paragraph' || b.type === 'sub';
 }
 
 export function isBoxBlock(b: StemBlockOut): b is BoxBlockOut {

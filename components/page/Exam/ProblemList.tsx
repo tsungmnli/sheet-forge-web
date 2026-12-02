@@ -1,6 +1,6 @@
 'use client';
 
-import { Badge, Button, Card, Chip, Group, Text } from '@mantine/core';
+import { Badge, Button, Card, Chip, Group, Stack, Text } from '@mantine/core';
 
 import { STATUS_COLOR, STATUS_LABEL, type Problem } from '@/lib/examData';
 import { renderMixedContent } from '@/lib/katex';
@@ -77,9 +77,16 @@ export function ProblemList({
           const action = rowAction(p);
           return (
             <Group key={p.id} gap={12} align="flex-start" wrap="nowrap" className={classes.row}>
-              <Text fw={700} c="gray.7" w={28} ta="center" fz={16} style={{ flexShrink: 0 }}>
-                {p.number}
-              </Text>
+              <Stack gap={2} align="center" w={44} style={{ flexShrink: 0 }}>
+                <Text fw={700} c="gray.7" ta="center" fz={16}>
+                  {p.number}
+                </Text>
+                {p.kind === 'essay' && (
+                  <Badge size="xs" variant="light" color="grape">
+                    논술형
+                  </Badge>
+                )}
+              </Stack>
               <Badge
                 color={STATUS_COLOR[p.status]}
                 variant="light"
@@ -109,7 +116,7 @@ export function ProblemList({
                     color="gray"
                     size="sm"
                     disabled={disabled}
-                    aria-label={`${p.number}번 문제 목록에서 빼기`}
+                    aria-label={`${p.kind === 'essay' ? '논술형 ' : ''}${p.number}번 문제 목록에서 빼기`}
                     onClick={() => onRemove(p)}
                   >
                     빼기

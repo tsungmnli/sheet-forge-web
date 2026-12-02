@@ -12,13 +12,13 @@ export function stemBoxPath(b: number, p: number, i: number): string {
 }
 
 // 표 칸: stem/{b}/rows/{r}/{c}/{i}
-export function stemTableCellPath(
-  b: number,
-  r: number,
-  c: number,
-  i: number,
-): string {
+export function stemTableCellPath(b: number, r: number, c: number, i: number): string {
   return `stem/${b}/rows/${r}/${c}/${i}`;
+}
+
+// 표 제목: stem/{b}/caption/{i}
+export function stemTableCaptionPath(b: number, i: number): string {
+  return `stem/${b}/caption/${i}`;
 }
 
 // 블록 카드 힌트 강조용: 이 블록 경로로 시작하는 힌트가 하나라도 있으면 강조.

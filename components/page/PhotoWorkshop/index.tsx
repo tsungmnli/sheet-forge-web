@@ -53,7 +53,8 @@ export function PhotoWorkshopClient({ examId, pageId }: { examId: string; pageId
 
   const imageUrl = page.image?.corrected_url || page.image?.original_url || page.thumb_url || '';
   const displayUrl = showOriginal && page.image?.original_url ? page.image.original_url : imageUrl;
-  const selectedNumber = w.editSegments.find((s) => s.id === selectedSegId)?.number;
+  const selectedSeg = w.editSegments.find((s) => s.id === selectedSegId);
+  const selectedNumber = selectedSeg?.number;
   const zoom = ZOOM_LEVELS[zoomIdx];
   // 저장하지 않은 칸 수정이 있으면 나가기 전에 한 번 묻는다
   const leaveOk = async () =>
@@ -254,6 +255,8 @@ export function PhotoWorkshopClient({ examId, pageId }: { examId: string; pageId
       {mode === 'edit' && (
         <EditPanel
           number={selectedNumber}
+          kind={selectedSeg?.kind ?? null}
+          onKind={(k) => selectedSegId && w.setSegmentKind(selectedSegId, k)}
           hasSelection={Boolean(selectedSegId)}
           canReset={w.canResetSegment(selectedSegId)}
           onAdd={w.addSegment}

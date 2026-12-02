@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Text, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { Text, Textarea, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconFlag, IconGripVertical, IconX } from '@tabler/icons-react';
 
 import { MathEditor } from '@/components/common/MathEditor';
@@ -107,18 +107,39 @@ export function InlineView({
   if (isEditing && inline.t === 'text') {
     return (
       <span ref={ref} data-path={path} data-focused={isFocused}>
-        <TextInput
-          className={classes.textInput}
-          size="xs"
-          value={textVal}
-          onChange={(e) => setTextVal(e.currentTarget.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) onSaveText(textVal);
-            if (e.key === 'Escape') onCancel();
-          }}
-          onBlur={() => onSaveText(textVal)}
-          autoFocus
-        />
+        {inline.v.includes('\n') ? (
+          // 줄바꿈이 있는 글(예: 표·상자 안 여러 줄)은 한 줄 입력칸에 넣으면 줄바꿈이 사라지므로 여러 줄 입력칸으로 연다. Enter 저장, Shift+Enter 줄바꿈
+          <Textarea
+            className={classes.textInput}
+            size="xs"
+            autosize
+            minRows={1}
+            value={textVal}
+            onChange={(e) => setTextVal(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                e.preventDefault();
+                onSaveText(textVal);
+              }
+              if (e.key === 'Escape') onCancel();
+            }}
+            onBlur={() => onSaveText(textVal)}
+            autoFocus
+          />
+        ) : (
+          <TextInput
+            className={classes.textInput}
+            size="xs"
+            value={textVal}
+            onChange={(e) => setTextVal(e.currentTarget.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) onSaveText(textVal);
+              if (e.key === 'Escape') onCancel();
+            }}
+            onBlur={() => onSaveText(textVal)}
+            autoFocus
+          />
+        )}
       </span>
     );
   }
@@ -162,7 +183,9 @@ export function InlineView({
       {...dnd}
     >
       {dnd?.draggable && <IconGripVertical size={12} className={classes.grip} aria-hidden />}
-      {inline.t === 'text' && <span>{inline.v || '(빈 글)'}</span>}
+      {inline.t === 'text' && (
+        <span style={{ whiteSpace: 'pre-wrap' }}>{inline.v || '(빈 글)'}</span>
+      )}
       {inline.t === 'math' &&
         (inline.latex ? (
           <span dangerouslySetInnerHTML={{ __html: renderLatex(inline.latex) }} />

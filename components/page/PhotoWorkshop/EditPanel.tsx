@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
+import { ActionIcon, Button, Group, Paper, SegmentedControl, Stack, Text } from '@mantine/core';
 import { IconArrowBackUp, IconPlus, IconTrash } from '@tabler/icons-react';
 
 interface Props {
   number: string | null | undefined;
+  kind: 'essay' | 'normal' | null;
+  onKind: (kind: 'essay' | 'normal' | null) => void;
   hasSelection: boolean;
   canReset: boolean;
   onDelete: () => void;
@@ -110,6 +112,8 @@ function RepeatKey({
 // 편집 모드 도구줄. 사진이 길어도 화면 아래에 붙어 있어서 칸을 보면서 바로 누를 수 있다.
 export function EditPanel({
   number,
+  kind,
+  onKind,
   hasSelection,
   canReset,
   onDelete,
@@ -151,6 +155,22 @@ export function EditPanel({
               <br />
               키보드: 화살표 옮기기 · Alt+화살표 크기 · Shift 크게 · Esc 선택 해제
             </Text>
+            <Text size="xs" c="dimmed">
+              이미 읽은 문제의 칸을 옮기거나 크기를 바꾸면, 문제 화면에서 다시 읽어야 내용에
+              반영돼요. 문제 종류(논술형·일반)는 다시 읽지 않아도 바로 반영돼요.
+            </Text>
+            <SegmentedControl
+              size="xs"
+              disabled={!hasSelection}
+              value={kind ?? 'auto'}
+              onChange={(v) => onKind(v === 'auto' ? null : (v as 'essay' | 'normal'))}
+              data={[
+                { label: '자동', value: 'auto' },
+                { label: '일반', value: 'normal' },
+                { label: '논술형', value: 'essay' },
+              ]}
+              aria-label="문제 종류"
+            />
           </Stack>
           <Stack gap={4}>
             <Text size="xs" c="dimmed">

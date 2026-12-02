@@ -3,6 +3,7 @@ export type ProblemStatus = 'unread' | 'reading' | 'needs_review' | 'confirmed' 
 export interface Problem {
   id: string;
   number: number | string;
+  kind?: 'essay' | 'normal' | null;
   status: ProblemStatus;
   content: string;
   problemId?: string | null;
@@ -13,7 +14,13 @@ export interface Photo {
   id: string;
   name: string;
   url: string;
-  regions?: { id: string; number: number | string; bbox: number[]; status: ProblemStatus }[];
+  regions?: {
+    id: string;
+    number: number | string;
+    kind?: 'essay' | 'normal' | null;
+    bbox: number[];
+    status: ProblemStatus;
+  }[];
 }
 
 export interface Exam {

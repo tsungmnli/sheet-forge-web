@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Button, Group, Popover, Text } from '@mantine/core';
 import type { MathfieldElement } from 'mathlive';
 
+import { normalizeSetLatex } from '@/lib/setNotation';
+
 import classes from './MathEditor.module.css';
 
 const BUTTONS: { label: string; snippet: string }[] = [
@@ -29,6 +31,17 @@ const BUTTONS: { label: string; snippet: string }[] = [
   { label: '자연로그', snippet: '\\ln ' },
   { label: '절댓값', snippet: '\\left|#@\\right|' },
   { label: '괄호', snippet: '\\left(#@\\right)' },
+];
+
+// 집합 기호. 서버 변환기와 KaTeX가 모두 아는 꼴만 넣는다(부정은 \not\…).
+const SET_BUTTONS: { label: string; snippet: string; hint: string }[] = [
+  { label: '∈', snippet: '\\in ', hint: '원소' },
+  { label: '∉', snippet: '\\notin ', hint: '원소가 아님' },
+  { label: '⊂', snippet: '\\subset ', hint: '부분집합' },
+  { label: '⊄', snippet: '\\not\\subset ', hint: '부분집합이 아님' },
+  { label: '⊊', snippet: '\\subsetneq ', hint: '진부분집합' },
+  { label: '∌', snippet: '\\not\\ni ', hint: '원소로 갖지 않음' },
+  { label: '구분선', snippet: '\\mid ', hint: '집합의 조건 구분선: {x | …}' },
 ];
 
 // 도형 기호. 글자는 \mathrm으로 감싸 한글에서 곧은 글자(rm)로 나가게 한다.
@@ -78,7 +91,7 @@ function measureRoom(anchor: HTMLElement | null): { below: number; above: number
 
 // 빈 칸 표시(\placeholder)가 저장값에 섞이지 않게 걷어낸다.
 function cleanLatex(s: string): string {
-  return s.replace(/\\placeholder(\[[^\]]*\])?\{([^}]*)\}/g, '$2').trim();
+  return normalizeSetLatex(s.replace(/\\placeholder(\[[^\]]*\])?\{([^}]*)\}/g, '$2')).trim();
 }
 
 // mathlive의 focus()는 옵션(preventScroll)을 받지 않으므로, 포커스 전후의 스크롤 위치를 직접 되돌린다.
@@ -261,6 +274,26 @@ export function MathEditor({ initialLatex, anchor, onSave, onCancel }: MathEdito
               variant="light"
               color="gray"
               fw={400}
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => insert(b.snippet)}
+            >
+              {b.label}
+            </Button>
+          ))}
+        </div>
+        <Text span fz={11} c="dimmed" display="block" mb={2}>
+          집합
+        </Text>
+        <div className={classes.buttons}>
+          {SET_BUTTONS.map((b) => (
+            <Button
+              key={b.label}
+              type="button"
+              size="compact-sm"
+              variant="light"
+              color="gray"
+              fw={400}
+              title={b.hint}
               onMouseDown={(e) => e.preventDefault()}
               onClick={() => insert(b.snippet)}
             >

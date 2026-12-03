@@ -1,6 +1,7 @@
 import katex from 'katex';
 
 import { romanizeLatex } from './mathRoman';
+import { normalizeSetLatex } from './setNotation';
 
 interface RenderOptions {
   throwOnError?: boolean;
@@ -14,10 +15,13 @@ const ARC_ALIAS = /\\(?:overparen|wideparen)(?![A-Za-z])/g;
 
 export function renderLatex(latex: string, options: RenderOptions = {}): string {
   try {
-    return katex.renderToString(romanizeLatex(latex.replace(ARC_ALIAS, '\\overgroup')), {
-      throwOnError: options.throwOnError ?? false,
-      displayMode: options.displayMode ?? false,
-    });
+    return katex.renderToString(
+      romanizeLatex(normalizeSetLatex(latex).replace(ARC_ALIAS, '\\overgroup')),
+      {
+        throwOnError: options.throwOnError ?? false,
+        displayMode: options.displayMode ?? false,
+      },
+    );
   } catch {
     return latex;
   }

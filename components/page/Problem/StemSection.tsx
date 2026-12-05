@@ -217,7 +217,10 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing, nextB
                     size="compact-sm"
                     variant="light"
                     color="gray"
-                    onClick={() => addInlineToParagraph(bi, { t: 'text', v: '' })}
+                    onClick={() => {
+                      addInlineToParagraph(bi, { t: 'text', v: '' });
+                      view.setEditingInline(stemInlinePath(bi, blk.inlines.length));
+                    }}
                   >
                     글 추가
                   </Button>
@@ -225,7 +228,10 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing, nextB
                     size="compact-sm"
                     variant="light"
                     color="gray"
-                    onClick={() => addInlineToParagraph(bi, { t: 'math', latex: '' })}
+                    onClick={() => {
+                      addInlineToParagraph(bi, { t: 'math', latex: '' });
+                      view.setShowMathEditor(stemInlinePath(bi, blk.inlines.length));
+                    }}
                   >
                     수식 추가
                   </Button>

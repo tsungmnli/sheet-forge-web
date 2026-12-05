@@ -131,10 +131,20 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing, n
               </ActionIcon>
             </Menu.Target>
             <Menu.Dropdown>
-              <Menu.Item onClick={() => addTableCaptionInline(bi, { t: 'text', v: '' })}>
+              <Menu.Item
+                onClick={() => {
+                  addTableCaptionInline(bi, { t: 'text', v: '' });
+                  setEditingInline(stemTableCaptionPath(bi, caption.length));
+                }}
+              >
                 글 추가
               </Menu.Item>
-              <Menu.Item onClick={() => addTableCaptionInline(bi, { t: 'math', latex: '' })}>
+              <Menu.Item
+                onClick={() => {
+                  addTableCaptionInline(bi, { t: 'math', latex: '' });
+                  setShowMathEditor(stemTableCaptionPath(bi, caption.length));
+                }}
+              >
                 수식 추가
               </Menu.Item>
               <Menu.Item
@@ -273,22 +283,24 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing, n
                           </Menu.Target>
                           <Menu.Dropdown>
                             <Menu.Item
-                              onClick={() =>
+                              onClick={() => {
                                 addTableCellInline(bi, r, c, {
                                   t: 'text',
                                   v: '',
-                                })
-                              }
+                                });
+                                setEditingInline(stemTableCellPath(bi, r, c, cell.length));
+                              }}
                             >
                               글 추가
                             </Menu.Item>
                             <Menu.Item
-                              onClick={() =>
+                              onClick={() => {
                                 addTableCellInline(bi, r, c, {
                                   t: 'math',
                                   latex: '',
-                                })
-                              }
+                                });
+                                setShowMathEditor(stemTableCellPath(bi, r, c, cell.length));
+                              }}
                             >
                               수식 추가
                             </Menu.Item>

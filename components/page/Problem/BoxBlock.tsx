@@ -133,7 +133,10 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing, nex
                 size="compact-sm"
                 variant="light"
                 color="gray"
-                onClick={() => addBoxInline(bi, p, { t: 'text', v: '' })}
+                onClick={() => {
+                  addBoxInline(bi, p, { t: 'text', v: '' });
+                  view.setEditingInline(stemBoxPath(bi, p, para.inlines.length));
+                }}
               >
                 글 추가
               </Button>
@@ -141,7 +144,10 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing, nex
                 size="compact-sm"
                 variant="light"
                 color="gray"
-                onClick={() => addBoxInline(bi, p, { t: 'math', latex: '' })}
+                onClick={() => {
+                  addBoxInline(bi, p, { t: 'math', latex: '' });
+                  view.setShowMathEditor(stemBoxPath(bi, p, para.inlines.length));
+                }}
               >
                 수식 추가
               </Button>

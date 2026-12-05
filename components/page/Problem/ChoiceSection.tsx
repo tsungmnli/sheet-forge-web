@@ -210,7 +210,10 @@ export function ChoiceSection({
               size="compact-sm"
               variant="light"
               color="gray"
-              onClick={() => addInlineToChoice(ci, { t: 'text', v: '' })}
+              onClick={() => {
+                addInlineToChoice(ci, { t: 'text', v: '' });
+                setEditingInline(choiceInlinePath(ci, choice.length));
+              }}
             >
               글 추가
             </Button>
@@ -218,7 +221,10 @@ export function ChoiceSection({
               size="compact-sm"
               variant="light"
               color="gray"
-              onClick={() => addInlineToChoice(ci, { t: 'math', latex: '' })}
+              onClick={() => {
+                addInlineToChoice(ci, { t: 'math', latex: '' });
+                setShowMathEditor(choiceInlinePath(ci, choice.length));
+              }}
             >
               수식 추가
             </Button>

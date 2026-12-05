@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { apiFetch, friendlyError } from '@/lib/api';
 import { notify } from '@/lib/notify';
+import { foldContentRoman } from '@/lib/foldRoman';
 import { isRedrawRunning } from '@/lib/redraw';
 import type { BlockerOut, ContentOut, ContentPutIn, NeighborsOut, ProblemOut } from '@/lib/types';
 
@@ -46,13 +47,15 @@ export function useProblemData(examId: string, problemId: string) {
     async function load(): Promise<void> {
       const res = await apiFetch<ProblemOut>(`/problems/${problemId}`);
       if (res.data) {
-        setProblem(res.data);
-        updateEtag(res.etag || res.data.version.toString());
-        setBlockers(res.data.checks.blockers);
+        // 쪼개져 온 (i) (ii) 표식은 화면에서 글 하나로 합쳐 보여 준다(저장은 고쳤을 때 함께 된다)
+        const data = { ...res.data, content: foldContentRoman(res.data.content) };
+        setProblem(data);
+        updateEtag(res.etag || data.version.toString());
+        setBlockers(data.checks.blockers);
         // 읽는 중이거나 AI가 그림을 만드는 중이면 서버가 알려 준 시간 뒤에 다시 불러 확인한다
         if (
-          res.data.poll_after_ms &&
-          (res.data.status === 'recognizing' || isRedrawRunning(res.data.content.figures))
+          data.poll_after_ms &&
+          (data.status === 'recognizing' || isRedrawRunning(data.content.figures))
         ) {
           if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
           pollTimerRef.current = setTimeout(() => load(), res.data.poll_after_ms!);

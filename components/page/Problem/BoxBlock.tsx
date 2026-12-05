@@ -24,10 +24,11 @@ interface Props {
   mathResults: Record<string, MathResultOut>;
   view: View;
   editing: Editing;
+  nextBlank: () => string;
 }
 
 // 상자 블록: 제목(클릭하여 수정, 비우면 제목 없는 상자)과 여러 줄. 각 줄은 문단과 같은 조각 편집.
-export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing }: Props) {
+export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing, nextBlank }: Props) {
   const [editingTitle, setEditingTitle] = useState(false);
   const [titleVal, setTitleVal] = useState(block.title ?? '');
 
@@ -143,6 +144,17 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing }: P
                 onClick={() => addBoxInline(bi, p, { t: 'math', latex: '' })}
               >
                 수식 추가
+              </Button>
+              <Button
+                size="compact-sm"
+                variant="light"
+                color="gray"
+                onClick={() => {
+                  addBoxInline(bi, p, { t: 'blank', v: nextBlank() });
+                  view.setEditingInline(stemBoxPath(bi, p, para.inlines.length));
+                }}
+              >
+                빈칸 추가
               </Button>
             </Group>
           </div>

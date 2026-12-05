@@ -27,10 +27,19 @@ interface Props {
   editing: Editing;
   // 선택지가 그림 안에 들어 있는 문제인지
   inFigure: boolean;
+  nextBlank: () => string;
 }
 
 // 선택지: 추가(최대 5개)·없음, 순서 바꾸기·삭제, 선택지 안의 글/수식 조각 편집
-export function ChoiceSection({ choices, hintPaths, mathResults, view, editing, inFigure }: Props) {
+export function ChoiceSection({
+  choices,
+  hintPaths,
+  mathResults,
+  view,
+  editing,
+  inFigure,
+  nextBlank,
+}: Props) {
   const { editingInline, setEditingInline, showMathEditor, setShowMathEditor, focusedPath } = view;
   const {
     addChoice,
@@ -212,6 +221,17 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing, 
               onClick={() => addInlineToChoice(ci, { t: 'math', latex: '' })}
             >
               수식 추가
+            </Button>
+            <Button
+              size="compact-sm"
+              variant="light"
+              color="gray"
+              onClick={() => {
+                addInlineToChoice(ci, { t: 'blank', v: nextBlank() });
+                setEditingInline(choiceInlinePath(ci, choice.length));
+              }}
+            >
+              빈칸 추가
             </Button>
           </Group>
         </Paper>

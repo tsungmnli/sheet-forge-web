@@ -27,10 +27,11 @@ interface Props {
   mathResults: Record<string, MathResultOut>;
   view: View;
   editing: Editing;
+  nextBlank: () => string;
 }
 
 // 표 블록: 격자로 보여 주고 칸을 눌러 조각을 고친다. 행·열 추가/삭제.
-export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }: Props) {
+export function TableBlock({ bi, block, hintPaths, mathResults, view, editing, nextBlank }: Props) {
   const { editingInline, setEditingInline, showMathEditor, setShowMathEditor, focusedPath } = view;
   const {
     addTableRow,
@@ -135,6 +136,14 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
               </Menu.Item>
               <Menu.Item onClick={() => addTableCaptionInline(bi, { t: 'math', latex: '' })}>
                 수식 추가
+              </Menu.Item>
+              <Menu.Item
+                onClick={() => {
+                  addTableCaptionInline(bi, { t: 'blank', v: nextBlank() });
+                  setEditingInline(stemTableCaptionPath(bi, caption.length));
+                }}
+              >
+                빈칸 추가
               </Menu.Item>
             </Menu.Dropdown>
           </Menu>
@@ -282,6 +291,17 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                               }
                             >
                               수식 추가
+                            </Menu.Item>
+                            <Menu.Item
+                              onClick={() => {
+                                addTableCellInline(bi, r, c, {
+                                  t: 'blank',
+                                  v: nextBlank(),
+                                });
+                                setEditingInline(stemTableCellPath(bi, r, c, cell.length));
+                              }}
+                            >
+                              빈칸 추가
                             </Menu.Item>
                             <Menu.Divider />
                             <Menu.Label>칸 합치기</Menu.Label>

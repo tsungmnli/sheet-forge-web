@@ -3,6 +3,7 @@
 import { Alert, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 
 import { InlineDndProvider } from '@/components/common/ProblemInline/InlineDnd';
+import { nextBlankName } from '@/lib/blankName';
 import { slotPath } from '@/lib/inlineSlots';
 
 import { BottomBar } from './BottomBar';
@@ -39,6 +40,8 @@ export function ProblemClient({ examId, problemId }: { examId: string; problemId
     problem.content.stem.length === 0 && (problem.content.choices?.items.length ?? 0) === 0;
   const cropUrl = problem.source.crop_url;
   const hintPaths = new Set(hints.map((h) => h.path));
+  // 문제 전체에서 아직 안 쓴 첫 빈칸 이름. 누르는 순간의 내용으로 정한다.
+  const nextBlank = () => nextBlankName(problem.content.stem, problem.content.choices);
 
   return (
     // 하단 고정 바에 내용이 가리지 않도록 아래 여백을 준다.
@@ -85,6 +88,7 @@ export function ProblemClient({ examId, problemId }: { examId: string; problemId
                 mathResults={actions.mathResults}
                 view={view}
                 editing={editing}
+                nextBlank={nextBlank}
               />
 
               <FigureSection
@@ -107,6 +111,7 @@ export function ProblemClient({ examId, problemId }: { examId: string; problemId
                 mathResults={actions.mathResults}
                 view={view}
                 editing={editing}
+                nextBlank={nextBlank}
               />
 
               <ProblemNotices

@@ -10,7 +10,6 @@ import {
   isSubBlock,
   isTableBlock,
   isTextBlock,
-  type InlineOut,
   type MathResultOut,
   type StemBlockOut,
 } from '@/lib/types';
@@ -24,6 +23,7 @@ import type { useProblemView } from './hooks/useProblemView';
 
 type View = ReturnType<typeof useProblemView>;
 type Editing = ReturnType<typeof useProblemEditing>;
+type NextBlank = () => string;
 
 interface Props {
   stem: StemBlockOut[];
@@ -31,6 +31,7 @@ interface Props {
   mathResults: Record<string, MathResultOut>;
   view: View;
   editing: Editing;
+  nextBlank: NextBlank;
 }
 
 const BLOCK_LABEL: Record<string, string> = {
@@ -47,25 +48,8 @@ function blockHasContent(blk: StemBlockOut): boolean {
   return false;
 }
 
-// 빈칸 이름 순서. 다 쓰면 다시 (가)부터 쓴다
-const BLANK_NAMES = ['(가)', '(나)', '(다)', '(라)', '(마)', '(바)', '(사)', '(아)'];
-
-// 본문 전체의 빈칸 조각에 쓰인 이름을 모아 아직 안 쓴 첫 이름을 고른다
-function nextBlankName(stem: StemBlockOut[]): string {
-  const used = new Set<string>();
-  const collect = (inlines: InlineOut[]) =>
-    inlines.forEach((il) => {
-      if (il.t === 'blank') used.add(il.v);
-    });
-  stem.forEach((blk) => {
-    if (isTextBlock(blk)) collect(blk.inlines);
-    if (isBoxBlock(blk)) blk.paragraphs.forEach((p) => collect(p.inlines));
-  });
-  return BLANK_NAMES.find((n) => !used.has(n)) ?? BLANK_NAMES[0];
-}
-
 // 본문(stem): 문단·상자·표 블록을 보여 주고 고친다. 위·아래 이동·삭제는 모든 블록에 같음.
-export function StemSection({ stem, hintPaths, mathResults, view, editing }: Props) {
+export function StemSection({ stem, hintPaths, mathResults, view, editing, nextBlank }: Props) {
   const {
     addStemParagraph,
     addStemSub,
@@ -250,8 +234,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
                     variant="light"
                     color="gray"
                     onClick={() => {
-                      const v = nextBlankName(stem);
-                      addInlineToParagraph(bi, { t: 'blank', v });
+                      addInlineToParagraph(bi, { t: 'blank', v: nextBlank() });
                       view.setEditingInline(stemInlinePath(bi, blk.inlines.length));
                     }}
                   >
@@ -269,6 +252,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
                 mathResults={mathResults}
                 view={view}
                 editing={editing}
+                nextBlank={nextBlank}
               />
             )}
 
@@ -280,6 +264,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
                 mathResults={mathResults}
                 view={view}
                 editing={editing}
+                nextBlank={nextBlank}
               />
             )}
 

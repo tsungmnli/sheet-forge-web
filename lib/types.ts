@@ -257,6 +257,13 @@ export interface MathInlineOut {
   hwp_fix?: boolean | null;
 }
 
+// 시험지의 (가)·(나) 빈칸 네모 조각
+export interface BlankInlineOut {
+  t: 'blank';
+  v: string;
+  conf?: number | null;
+}
+
 export interface ImageInlineOut {
   t: 'image';
   ref?: string | null;
@@ -268,7 +275,7 @@ export interface ImageInlineOut {
   width_mm?: number | null;
 }
 
-export type InlineOut = TextInlineOut | MathInlineOut | ImageInlineOut;
+export type InlineOut = TextInlineOut | MathInlineOut | ImageInlineOut | BlankInlineOut;
 
 export interface ParagraphBlockOut {
   type: 'paragraph';

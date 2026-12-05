@@ -169,7 +169,7 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing, 
                     setEditingInline(null);
                   }}
                   onSaveText={(v) => {
-                    editChoiceInline(ci, ii, { t: 'text', v });
+                    editChoiceInline(ci, ii, il.t === 'blank' ? { ...il, v } : { t: 'text', v });
                     setEditingInline(null);
                   }}
                   onSaveMath={(latex) => {

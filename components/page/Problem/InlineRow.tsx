@@ -64,7 +64,12 @@ export function InlineRow({
               setEditingInline(null);
             }}
             onSaveText={(v) => {
-              onEdit(ii, { t: 'text', v });
+              // 빈칸은 종류를 유지하고, 비워서 저장하면 조각을 지운다
+              if (il.t === 'blank' && !v.trim()) {
+                onDelete(ii);
+              } else {
+                onEdit(ii, il.t === 'blank' ? { ...il, v } : { t: 'text', v });
+              }
               setEditingInline(null);
             }}
             onSaveMath={(latex) => {

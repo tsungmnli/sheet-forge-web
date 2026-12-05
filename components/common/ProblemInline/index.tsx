@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Text, Textarea, Tooltip, UnstyledButton } from '@mantine/core';
+import { Text, TextInput, Textarea, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconFlag, IconGripVertical, IconX } from '@tabler/icons-react';
 
 import { MathEditor } from '@/components/common/MathEditor';
@@ -108,6 +108,7 @@ export function InlineView({
   ) {
     setPrevSync({ isEditing, isMathEditing, inline });
     if (isEditing && inline.t === 'text') setTextVal(inline.v);
+    if (isEditing && inline.t === 'blank') setTextVal(inline.v);
   }
 
   useEffect(() => {
@@ -143,6 +144,37 @@ export function InlineView({
             />
           )
         )}
+      </span>
+    );
+  }
+
+  if (isEditing && inline.t === 'blank') {
+    // 한 줄 입력. Enter나 포커스를 잃으면 저장, Esc는 취소. 빈 글로 저장하면 조각을 지운다.
+    return (
+      <span ref={ref} className={classes.blankEdit} data-path={path} data-focused={isFocused}>
+        <TextInput
+          size="xs"
+          value={textVal}
+          styles={{ input: { fontSize: 'inherit', lineHeight: 'inherit' } }}
+          onChange={(e) => setTextVal(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              onSaveText(textVal);
+            }
+            if (e.key === 'Escape') {
+              cancelledRef.current = true;
+              onCancel();
+            }
+          }}
+          onFocus={() => {
+            cancelledRef.current = false;
+          }}
+          onBlur={() => {
+            if (!cancelledRef.current) onSaveText(textVal);
+          }}
+          autoFocus
+        />
       </span>
     );
   }
@@ -229,6 +261,7 @@ export function InlineView({
       {inline.t === 'text' && (
         <span style={{ whiteSpace: 'pre-wrap' }}>{inline.v || '(빈 글)'}</span>
       )}
+      {inline.t === 'blank' && <span className={classes.blank}>{inline.v || '(빈칸)'}</span>}
       {inline.t === 'math' &&
         (inline.latex ? (
           <span dangerouslySetInnerHTML={{ __html: renderLatex(inline.latex) }} />

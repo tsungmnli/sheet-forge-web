@@ -97,7 +97,7 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                 setEditingInline(null);
               }}
               onSaveText={(v) => {
-                editTableCaptionInline(bi, ii, { t: 'text', v });
+                editTableCaptionInline(bi, ii, il.t === 'blank' ? { ...il, v } : { t: 'text', v });
                 setEditingInline(null);
               }}
               onSaveMath={(latex) => {
@@ -217,10 +217,13 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                                 setEditingInline(null);
                               }}
                               onSaveText={(v) => {
-                                editTableCellInline(bi, r, c, ii, {
-                                  t: 'text',
-                                  v,
-                                });
+                                editTableCellInline(
+                                  bi,
+                                  r,
+                                  c,
+                                  ii,
+                                  il.t === 'blank' ? { ...il, v } : { t: 'text', v },
+                                );
                                 setEditingInline(null);
                               }}
                               onSaveMath={(latex) => {

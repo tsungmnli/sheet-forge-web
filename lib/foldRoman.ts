@@ -1,3 +1,4 @@
+import { isBoxBlock, isTextBlock } from '@/lib/types';
 import type { ContentOut, InlineOut, StemBlockOut } from '@/lib/types';
 
 // 번호 표식 (i) (ii)가 `(` 글 + 수식 i + `)` 글로 쪼개져 온 것을 글 `(i)`로 합친다.
@@ -44,9 +45,8 @@ export function foldContentRoman(content: ContentOut): ContentOut {
     return r;
   };
   const stem = content.stem.map((blk): StemBlockOut => {
-    if (blk.type === 'paragraph' || blk.type === 'sub')
-      return { ...blk, inlines: fold(blk.inlines) };
-    if (blk.type === 'box') {
+    if (isTextBlock(blk)) return { ...blk, inlines: fold(blk.inlines) };
+    if (isBoxBlock(blk)) {
       return {
         ...blk,
         paragraphs: blk.paragraphs.map((p) => ({ ...p, inlines: fold(p.inlines) })),

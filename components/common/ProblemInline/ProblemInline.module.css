@@ -96,7 +96,21 @@
   color: var(--mantine-color-red-6);
 }
 
-.textInput {
-  display: inline-block;
-  min-width: 80px;
+/* 끌어서 옮기기: 끄는 동안 놓을 수 있는 칸을 옅게 보이고, 지금 놓일 칸을 진하게 보인다(테두리만 써서 배치가 흔들리지 않는다) */
+.dropZone[data-active] {
+  outline: 1px dashed var(--mantine-color-gray-4);
+  outline-offset: 2px;
+  border-radius: var(--mantine-radius-sm);
+}
+
+.dropZone[data-over] {
+  outline: 2px dashed var(--mantine-color-blue-5);
+  background: light-dark(var(--mantine-color-blue-0), var(--mantine-color-dark-6));
+}
+
+/* 글 고치는 칸: 한 줄을 통째로 차지하고, 긴 글은 아래로 늘어난다 */
+.textEdit {
+  display: block;
+  flex: 1 1 100%;
+  min-width: 200px;
 }

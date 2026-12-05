@@ -304,6 +304,52 @@ export function useProblemFigures(problemId: string, data: ProblemData) {
     [problem, updateEtag, setProblem, setBlockers],
   );
 
+  // --- 선택지 그림 나누기 / 풀기: 응답은 갱신된 문제. 성공하면 true ---
+  const callChoiceSplit = useCallback(
+    async (path: string, method: 'PUT' | 'DELETE', body?: unknown): Promise<boolean> => {
+      if (!problem || !etag) return false;
+      setFigureBusy(true);
+      const res = await apiFetch<ProblemOut>(`/problems/${problem.id}${path}`, {
+        method,
+        headers: { ...(body ? { 'Content-Type': 'application/json' } : {}), 'If-Match': etag },
+        body: body ? JSON.stringify(body) : undefined,
+      });
+      setFigureBusy(false);
+      if (res.status === 409) {
+        warnFigure(res.error?.code === 'PROBLEM_CONFIRMED' ? CONFIRMED_MESSAGE : BUSY_MESSAGE);
+        return false;
+      }
+      if (res.status === 412) {
+        notifyChanged();
+        await loadProblem();
+        return false;
+      }
+      if (res.data) {
+        updateEtag(res.etag || res.data.version.toString());
+        setProblem(res.data);
+        setBlockers(res.data.checks.blockers);
+        return true;
+      }
+      if (res.error) warnFigure(friendlyError(res.error));
+      return false;
+    },
+    [problem, etag, loadProblem, updateEtag, setProblem, setBlockers],
+  );
+
+  const splitFigureIntoChoices = useCallback(
+    (fid: string, boxes: number[][], widthMm?: number) =>
+      callChoiceSplit(`/figures/${fid}/choice-split`, 'PUT', {
+        boxes,
+        ...(widthMm ? { width_mm: widthMm } : {}),
+      }),
+    [callChoiceSplit],
+  );
+
+  const clearChoiceSplit = useCallback(
+    () => callChoiceSplit('/choice-split', 'DELETE'),
+    [callChoiceSplit],
+  );
+
   // --- 그림 삭제 ---
   const deleteFigure = useCallback(
     async (fid: string) => {
@@ -351,5 +397,7 @@ export function useProblemFigures(problemId: string, data: ProblemData) {
     discardRemovedFigure,
     deleteFigure,
     undoFigureRedraw,
+    splitFigureIntoChoices,
+    clearChoiceSplit,
   };
 }

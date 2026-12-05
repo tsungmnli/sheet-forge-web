@@ -4,6 +4,7 @@ import { ActionIcon, Button, Group, Menu, Stack, Text } from '@mantine/core';
 import { IconPaint, IconPlus, IconTrash } from '@tabler/icons-react';
 
 import { InlineView } from '@/components/common/ProblemInline';
+import { useInlineDnd } from '@/components/common/ProblemInline/InlineDnd';
 import { stemTableCaptionPath, stemTableCellPath } from '@/lib/stemPath';
 import { extendMerge, indexMerges, isCovered, readMerges, spanOf } from '@/lib/tableMerges';
 import { isShaded, readShade } from '@/lib/tableShade';
@@ -52,10 +53,15 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
   const mergeIdx = indexMerges(merges);
   const shade = readShade(block.shade);
   const caption = block.caption ?? [];
+  const dnd = useInlineDnd();
+  const captionSlot = { kind: 'caption', b: bi } as const;
+  const captionZone = dnd.zone(captionSlot, caption.length);
+  const cellZone = (r: number, c: number, length: number) =>
+    dnd.zone({ kind: 'cell', b: bi, r, c }, length);
 
   return (
     <Stack gap="xs">
-      <Group gap={4} align="center">
+      <Group gap={4} align="center" {...(caption.length > 0 ? captionZone : undefined)}>
         <Text size="xs" c="dimmed">
           표 제목
         </Text>
@@ -112,6 +118,7 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                       })
                   : undefined
               }
+              dnd={dnd.bind(captionSlot, ii)}
             />
           );
         })}
@@ -183,7 +190,10 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                       rowSpan={rs}
                       colSpan={cs}
                     >
-                      <div className={classes.cellContent}>
+                      <div
+                        {...cellZone(r, c, cell.length)}
+                        className={`${classes.cellContent} ${cellZone(r, c, cell.length)?.className ?? ''}`}
+                      >
                         {cell.length === 0 && (
                           <Text span size="xs" c="dimmed">
                             (빈 칸)
@@ -234,6 +244,7 @@ export function TableBlock({ bi, block, hintPaths, mathResults, view, editing }:
                                       })
                                   : undefined
                               }
+                              dnd={dnd.bind({ kind: 'cell', b: bi, r, c }, ii)}
                             />
                           );
                         })}

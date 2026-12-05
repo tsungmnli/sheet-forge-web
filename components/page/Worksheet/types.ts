@@ -75,7 +75,8 @@ export interface PresetShape {
   spacing?: { blank_lines?: number; [key: string]: unknown };
   // sequence: 담은 순서대로 새로 매김 / source: 시험지의 원래 번호 그대로
   // format: 지금 순서대로일 때의 번호 모양('{n:02d}' → 01, '{n}' → 1). 원래 번호 그대로일 때는 쓰지 않는다
-  numbering?: { mode?: NumberMode; format?: string; [key: string]: unknown };
+  // inline: 번호를 첫 문단과 같은 줄에(03. 다음 중…). 아니면 번호를 따로 한 줄에
+  numbering?: { mode?: NumberMode; format?: string; inline?: boolean; [key: string]: unknown };
   // 수식 크기가 없는 옛 문제지는 서버가 글자 크기를 따라 처리한다
   typography?: {
     font_name?: string;

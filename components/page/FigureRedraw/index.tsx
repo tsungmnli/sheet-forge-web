@@ -218,6 +218,7 @@ export function FigureRedrawClient({
   const canAsk = ready && !redrawn && !running; // 메모를 쓰고 요청할 수 있는 때
   const sentUrl = resolveImage(rd?.source_ref);
   const nowUrl = resolveImage(displayFigureRef(figure));
+  const rawUrl = resolveImage(figure.raw_ref);
   const drift = rd?.ratio_drift ?? null;
   // 칩의 빈칸(___)을 안 채운 채 보내면 그 문장이 그대로 유료 호출로 나가므로 막는다
   const hasBlank = /_{3,}/.test(memo);
@@ -272,6 +273,15 @@ export function FigureRedrawClient({
                 ? '그림을 정리하는 중이에요. 끝난 뒤에 다시 해 주세요.'
                 : '그림을 정리하지 못해서 AI로 다시 그릴 수 없어요.'}
             </Alert>
+          )}
+
+          {/* 정리하면서 흐린 선이 사라질 수 있어, 보낸 그림만이 아니라 원본과도 비교하게 한다 */}
+          {rawUrl && (
+            <ImagePanel
+              title="원본 사진의 그림"
+              url={rawUrl}
+              caption="곡선 모양, 점선, 번호가 원본과 같은지 비교해 보세요."
+            />
           )}
 
           {/* 그림 영역: 보낸 그림과 결과를 같은 크기로 나란히 */}

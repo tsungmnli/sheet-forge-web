@@ -1,0 +1,42 @@
+.box {
+  position: absolute;
+  border: 2px solid var(--mantine-color-blue-4);
+  background: rgb(34 139 230 / 12%);
+  cursor: move;
+  touch-action: none;
+}
+
+.boxSel {
+  border-color: var(--mantine-color-teal-4);
+  background: rgb(18 184 134 / 16%);
+  z-index: 2;
+}
+
+.num {
+  position: absolute;
+  left: 2px;
+  top: 0;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 20px;
+  color: #fff;
+  background: rgb(0 0 0 / 60%);
+  border-radius: 3px;
+  pointer-events: none;
+  user-select: none;
+}
+
+.thumbs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.thumb {
+  flex: none;
+  height: 72px;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  border: 1px solid var(--mantine-color-gray-4);
+  border-radius: 2px;
+}

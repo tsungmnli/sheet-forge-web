@@ -37,7 +37,6 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing }: P
     deleteBoxParagraph,
     moveBoxParagraph,
     editBoxInline,
-    moveBoxInline,
     addBoxInline,
     deleteBoxInline,
   } = editing;
@@ -118,6 +117,7 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing }: P
             </Group>
 
             <InlineRow
+              slot={{ kind: 'box', b: bi, p }}
               inlines={para.inlines}
               pathOf={(ii) => stemBoxPath(bi, p, ii)}
               hintPaths={hintPaths}
@@ -125,7 +125,6 @@ export function BoxBlock({ bi, block, hintPaths, mathResults, view, editing }: P
               view={view}
               onEdit={(ii, il) => editBoxInline(bi, p, ii, il)}
               onDelete={(ii) => deleteBoxInline(bi, p, ii)}
-              onMove={(from, to) => moveBoxInline(bi, p, from, to)}
             />
 
             <Group gap={4} mt={4}>

@@ -261,6 +261,11 @@ export interface ImageInlineOut {
   t: 'image';
   ref?: string | null;
   conf?: number | null;
+  url?: string | null; // 선택지 그림 조각의 화면 표시용 주소(서버가 붙인다)
+  fig?: string | null; // 상자 조각: 나눈 그림 id와 상자 번호, 화면용 상자 비율(rect, 서버가 붙인다)
+  box?: number | null;
+  rect?: number[] | null;
+  width_mm?: number | null;
 }
 
 export type InlineOut = TextInlineOut | MathInlineOut | ImageInlineOut;
@@ -347,6 +352,7 @@ export interface FigureOut {
   redrawn?: boolean; // AI로 다시 그려 적용한 그림이면 true(erased도 true). 되돌리기는 POST …/redraw/undo
   redraw?: RedrawOut | null; // AI 그림 복원 상태(없으면 요청한 적 없음)
   state?: 'processing' | 'ready' | 'failed';
+  choice_split?: { boxes: number[][]; width_mm?: number | null } | null; // 선택지 그림으로 나눈 그림의 상자(내보내기에서 빠진다)
 }
 
 export interface ContentOut {
@@ -357,7 +363,7 @@ export interface ContentOut {
 
 export interface HintOut {
   path: string;
-  kind: 'low_confidence' | 'math_warning' | 'hwp_fix';
+  kind: 'low_confidence' | 'math_warning' | 'hwp_fix' | 'figure_choices';
   message?: string | null;
 }
 

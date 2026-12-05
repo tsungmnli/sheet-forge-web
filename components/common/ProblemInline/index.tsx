@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { Text, Textarea, TextInput, Tooltip, UnstyledButton } from '@mantine/core';
+import { Text, Textarea, Tooltip, UnstyledButton } from '@mantine/core';
 import { IconFlag, IconGripVertical, IconX } from '@tabler/icons-react';
 
 import { MathEditor } from '@/components/common/MathEditor';
@@ -9,7 +9,39 @@ import { renderLatex } from '@/lib/katex';
 import type { InlineOut, MathResultOut } from '@/lib/types';
 
 import classes from './ProblemInline.module.css';
-import type { InlineDndProps } from './useInlineDnd';
+import type { InlineDndProps } from './InlineDnd';
+
+// 선택지 그림 조각: 나눈 그림에서 상자(rect 비율)만큼 잘라 보인다. 그림을 고치면 주소가 바뀌어 바로 따라간다.
+function CropImg({ url, rect }: { url: string; rect: number[] }) {
+  const [nat, setNat] = useState<[number, number] | null>(null);
+  const w = rect[2] - rect[0];
+  const h = rect[3] - rect[1];
+  return (
+    <>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={url}
+        alt=""
+        style={{ display: 'none' }}
+        onLoad={(e) => setNat([e.currentTarget.naturalWidth, e.currentTarget.naturalHeight])}
+      />
+      <span
+        className={classes.image}
+        role="img"
+        aria-label="그림"
+        style={{
+          height: 80,
+          aspectRatio: nat ? `${w * nat[0]} / ${h * nat[1]}` : '1 / 1',
+          backgroundColor: '#fff',
+          backgroundImage: `url("${url}")`,
+          backgroundRepeat: 'no-repeat',
+          backgroundSize: `${100 / w}% ${100 / h}%`,
+          backgroundPosition: `${w < 1 ? (rect[0] / (1 - w)) * 100 : 0}% ${h < 1 ? (rect[1] / (1 - h)) * 100 : 0}%`,
+        }}
+      />
+    </>
+  );
+}
 
 interface Props {
   inline: InlineOut;
@@ -63,6 +95,8 @@ export function InlineView({
 }: Props) {
   const [textVal, setTextVal] = useState(isEditing && inline.t === 'text' ? inline.v : '');
   const ref = useRef<HTMLSpanElement>(null);
+  // Esc로 닫을 때 뒤따르는 blur가 입력 중이던 글을 저장하지 않게 한다
+  const cancelledRef = useRef(false);
 
   // 고치는 상태나 조각이 바뀌면 입력 중인 글을 조각의 글로 맞춘다
   // (effect 안에서 setState를 부르지 않고, 렌더 중에 맞추는 방식)
@@ -96,50 +130,59 @@ export function InlineView({
         data-focused={isFocused}
         {...dnd}
       >
-        {inline.ref && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={inline.ref} alt="그림" className={classes.image} draggable={false} />
+        {inline.url && inline.rect ? (
+          <CropImg url={inline.url} rect={inline.rect} />
+        ) : (
+          (inline.url || inline.ref) && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={inline.url || inline.ref || undefined}
+              alt="그림"
+              className={classes.image}
+              draggable={false}
+            />
+          )
         )}
       </span>
     );
   }
 
   if (isEditing && inline.t === 'text') {
+    // 줄 전체 너비로 열고, 글이 길면 아래로 늘어난다. Enter 저장, Shift+Enter 줄바꿈, Esc 취소.
     return (
-      <span ref={ref} data-path={path} data-focused={isFocused}>
-        {inline.v.includes('\n') ? (
-          // 줄바꿈이 있는 글(예: 표·상자 안 여러 줄)은 한 줄 입력칸에 넣으면 줄바꿈이 사라지므로 여러 줄 입력칸으로 연다. Enter 저장, Shift+Enter 줄바꿈
-          <Textarea
-            className={classes.textInput}
-            size="xs"
-            autosize
-            minRows={1}
-            value={textVal}
-            onChange={(e) => setTextVal(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
-                e.preventDefault();
-                onSaveText(textVal);
-              }
-              if (e.key === 'Escape') onCancel();
-            }}
-            onBlur={() => onSaveText(textVal)}
-            autoFocus
-          />
-        ) : (
-          <TextInput
-            className={classes.textInput}
-            size="xs"
-            value={textVal}
-            onChange={(e) => setTextVal(e.currentTarget.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.nativeEvent.isComposing) onSaveText(textVal);
-              if (e.key === 'Escape') onCancel();
-            }}
-            onBlur={() => onSaveText(textVal)}
-            autoFocus
-          />
-        )}
+      <span ref={ref} className={classes.textEdit} data-path={path} data-focused={isFocused}>
+        <Textarea
+          size="sm"
+          autosize
+          minRows={1}
+          maxRows={14}
+          value={textVal}
+          styles={{ input: { fontSize: 'inherit', lineHeight: 'inherit' } }}
+          onChange={(e) => setTextVal(e.currentTarget.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              onSaveText(textVal);
+            }
+            if (e.key === 'Escape') {
+              cancelledRef.current = true;
+              onCancel();
+            }
+          }}
+          onFocus={(e) => {
+            // 고치기 시작하면 글 맨 뒤에서 이어 쓴다
+            cancelledRef.current = false;
+            const n = e.currentTarget.value.length;
+            e.currentTarget.setSelectionRange(n, n);
+          }}
+          onBlur={() => {
+            if (!cancelledRef.current) onSaveText(textVal);
+          }}
+          autoFocus
+        />
+        <Text span fz={11} c="dimmed">
+          Enter 저장 · Shift+Enter 줄바꿈 · Esc 취소
+        </Text>
       </span>
     );
   }

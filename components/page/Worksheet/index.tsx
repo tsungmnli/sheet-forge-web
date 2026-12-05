@@ -95,6 +95,10 @@ export function WorksheetClient({ worksheetId }: { worksheetId: string }) {
           onNumberModeChange={(mode) =>
             h.changePreset((p) => ({ ...p, numbering: { ...p.numbering, mode } }))
           }
+          numberInline={!!ws.preset?.numbering?.inline}
+          onNumberInlineChange={(inline) =>
+            h.changePreset((p) => ({ ...p, numbering: { ...p.numbering, inline } }))
+          }
           numberFormat={ws.preset?.numbering?.format ?? DEFAULT_NUMBER_FORMAT}
           onNumberFormatChange={(format) =>
             h.changePreset((p) => ({ ...p, numbering: { ...p.numbering, format } }))

@@ -61,7 +61,6 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
     editStemInline,
     addInlineToParagraph,
     deleteInline,
-    moveStemInline,
   } = editing;
 
   const onDeleteBlock = (bi: number, blk: StemBlockOut) => {
@@ -202,6 +201,7 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
             {isTextBlock(blk) && (
               <>
                 <InlineRow
+                  slot={{ kind: 'stem', b: bi }}
                   inlines={blk.inlines}
                   pathOf={(ii) => stemInlinePath(bi, ii)}
                   hintPaths={hintPaths}
@@ -209,7 +209,6 @@ export function StemSection({ stem, hintPaths, mathResults, view, editing }: Pro
                   view={view}
                   onEdit={(ii, il) => editStemInline(bi, ii, il)}
                   onDelete={(ii) => deleteInline(bi, ii)}
-                  onMove={(from, to) => moveStemInline(bi, from, to)}
                 />
                 <Group gap={4} mt="xs">
                   <Button

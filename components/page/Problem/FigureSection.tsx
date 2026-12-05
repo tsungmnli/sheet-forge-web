@@ -18,9 +18,12 @@ interface Props {
   figures: FigureOut[];
   removedFigures: RemovedFigureOut[];
   cropUrl: string | null | undefined;
+  // 지금 선택지 개수(선택지로 나누기의 처음 상자 개수)
+  choiceCount: number;
   // 확정됐거나 읽는 중이면 true (그림 작업 중인 것은 figs.figureBusy가 따로 있다)
   locked: boolean;
   figs: Figures;
+  onWidthChange: (figureId: string, widthMm: number) => void;
   // 그림 id → AI로 다시 그리기 페이지 주소
   redrawHrefFor: (figureId: string) => string;
 }
@@ -30,8 +33,10 @@ export function FigureSection({
   figures,
   removedFigures,
   cropUrl,
+  choiceCount,
   locked,
   figs,
+  onWidthChange,
   redrawHrefFor,
 }: Props) {
   const { today } = useTodayUsage();
@@ -46,6 +51,8 @@ export function FigureSection({
     discardRemovedFigure,
     deleteFigure,
     undoFigureRedraw,
+    splitFigureIntoChoices,
+    clearChoiceSplit,
   } = figs;
   const disabled = locked || figureBusy;
 
@@ -62,6 +69,7 @@ export function FigureSection({
             fig={fig}
             cropUrl={cropUrl}
             disabled={disabled}
+            onWidthChange={(w) => onWidthChange(fig.id, w)}
             onPickLevel={(level, color) => pickFigureLevel(fig.id, level, color)}
             onPickColors={(level, hues) => pickFigureLevel(fig.id, level, undefined, hues)}
             onRegionEdit={(bbox) => editFigureRegion(fig.id, bbox)}
@@ -71,6 +79,9 @@ export function FigureSection({
             redrawHref={redrawHrefFor(fig.id)}
             redrawHint={redrawHint(today)}
             onUndoRedraw={() => undoFigureRedraw(fig.id)}
+            choiceCount={choiceCount}
+            onChoiceSplit={(boxes, w) => splitFigureIntoChoices(fig.id, boxes, w)}
+            onChoiceSplitClear={clearChoiceSplit}
           />
         ))
       ) : (

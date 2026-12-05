@@ -9,6 +9,7 @@ import {
   Image,
   Loader,
   Paper,
+  SegmentedControl,
   SimpleGrid,
   Stack,
   Switch,
@@ -21,6 +22,7 @@ import {
   IconChevronRight,
   IconCrop,
   IconEraser,
+  IconLayoutGrid,
   IconSparkles,
   IconTrash,
   IconX,
@@ -31,6 +33,7 @@ import { confirmDialog } from '@/lib/confirm';
 import type { FigureOut } from '@/lib/types';
 import classes from './FigureEditor.module.css';
 import { displayFigureUrl, resolveImage } from './figureUrl';
+import { ChoiceSplitEditor } from './ChoiceSplitEditor';
 import { RegionEditor } from './RegionEditor';
 
 export { AddFigureButton } from './AddFigureButton';
@@ -41,12 +44,22 @@ const LEVEL_LABELS = ['원본', '약하게', '보통', '강하게', '아주 강�
 type CleanColor = 'keep' | 'erase' | 'pick'; // pick = 색 견본에서 고른 색만 지움
 
 // levels 안의 키: 색 낙서를 지운 정리본은 "1"~"4", 색을 유지한 정리본은 "k1"~"k4".
+// 출력물에서의 그림 폭(mm). '단 너비'는 어떤 단보다도 넓은 값이라 내보낼 때 단 폭에 맞춰 줄어든다.
+const WIDTH_OPTIONS = [
+  { value: '40', label: '작게' },
+  { value: '60', label: '보통' },
+  { value: '85', label: '크게' },
+  { value: '200', label: '단 너비' },
+];
+
 const levelKey = (level: number, color: CleanColor) =>
   color === 'keep' ? `k${level}` : String(level);
 
 interface FigureEditorProps {
   fig: FigureOut;
   disabled: boolean;
+  // 출력 크기 고르기. 문제 내용과 함께 자동 저장된다.
+  onWidthChange: (widthMm: number) => void;
   // 문제 크롭(원본) URL. 범위 고치기에서 이 이미지 위에 네모를 겹친다.
   cropUrl?: string | null;
   // 세기·색 처리 고르기: 즉시 반영. 응답은 갱신된 문제. color를 생략하면 지금 색 처리를 그대로 둔다.
@@ -66,11 +79,16 @@ interface FigureEditorProps {
   redrawHint?: string;
   // 적용한 AI 그림 되돌리기. 성공하면 true.
   onUndoRedraw?: () => Promise<boolean>;
+  // 선택지로 나누기: 같은 크기 상자(비율 좌표, ①부터)로 잘라 선택지에 넣는다. 없으면 버튼을 숨긴다.
+  choiceCount?: number;
+  onChoiceSplit?: (boxes: number[][], widthMm?: number) => Promise<boolean>; // 자동 저장도 같은 함수로 들어온다
+  onChoiceSplitClear?: () => Promise<boolean>;
 }
 
 export function FigureEditor({
   fig,
   disabled,
+  onWidthChange,
   cropUrl,
   onPickLevel,
   onPickColors,
@@ -81,9 +99,13 @@ export function FigureEditor({
   redrawHref,
   redrawHint,
   onUndoRedraw,
+  choiceCount = 0,
+  onChoiceSplit,
+  onChoiceSplitClear,
 }: FigureEditorProps) {
   const [showRegion, setShowRegion] = useState(false);
   const [showEraser, setShowEraser] = useState(false);
+  const [showSplit, setShowSplit] = useState(!!fig.choice_split); // 나눈 그림은 상자 편집이 처음부터 열려 있다
   const [eraserDirty, setEraserDirty] = useState(false); // 지우개에 저장 전 변경이 있는지
   const cleanLevel = fig.clean_level ?? 2; // 서버가 "보통"을 미리 고름
   const cleanColor: CleanColor = fig.clean_color ?? 'erase'; // 값이 없는 옛 그림은 색 낙서를 지운 정리본이다
@@ -243,6 +265,13 @@ export function FigureEditor({
           )}
         </div>
 
+        {fig.choice_split && !isProcessing && (
+          <Text size="xs" c="teal.8">
+            이 그림은 선택지로 나뉘어 쓰이고 있어요. 이 그림이 따로 한 번 더 나가지 않아요.
+            지우개·범위를 고치면 선택지에 바로 반영돼요.
+          </Text>
+        )}
+
         {fig.erased && !fig.redrawn && !isProcessing && (
           <Group gap={4} wrap="nowrap" c="dimmed">
             <IconEraser size={13} style={{ flexShrink: 0 }} />
@@ -273,6 +302,19 @@ export function FigureEditor({
             <Text size="sm">그림을 정리하지 못했어요. 원본 그림을 쓸게요.</Text>
           </Group>
         )}
+
+        <Group gap="xs">
+          <Text size="sm" c="dimmed">
+            출력 크기
+          </Text>
+          <SegmentedControl
+            size="xs"
+            data={WIDTH_OPTIONS}
+            value={String(fig.width_mm ?? 60)}
+            disabled={disabled}
+            onChange={(v) => onWidthChange(Number(v))}
+          />
+        </Group>
 
         {/* 세기 고르기 - 썸네일 카드 */}
         <div>
@@ -377,6 +419,15 @@ export function FigureEditor({
               낙서 지우개
             </Button>
           )}
+          {onChoiceSplit && eraserAvailable && (
+            <Button
+              {...toggleProps(showSplit)}
+              leftSection={<IconLayoutGrid size={14} />}
+              onClick={() => setShowSplit((v) => !v)}
+            >
+              선택지로 나누기
+            </Button>
+          )}
           {redrawHref && !isProcessing && !isFailed && (
             <>
               <Button
@@ -429,6 +480,38 @@ export function FigureEditor({
               if (!(await confirmLoss('region'))) return;
               setShowRegion(false); // 다시 정리를 시작하면 범위 고치기 패널은 닫는다
               onRegionEdit(bbox);
+            }}
+          />
+        )}
+
+        {/* 선택지로 나누기 패널 */}
+        {showSplit && onChoiceSplit && eraserAvailable && !isProcessing && (
+          <ChoiceSplitEditor
+            srcUrl={previewUrl}
+            choiceCount={choiceCount}
+            split={!!fig.choice_split}
+            initial={fig.choice_split}
+            disabled={disabled || redrawRunning}
+            onSplit={async (boxes, w, auto) => {
+              if (auto) return onChoiceSplit(boxes, w); // 나눈 뒤 상자를 고칠 때는 확인 없이 저장
+              // 처음 나눌 때: 선택지 내용이 통째로 그림으로 바뀐다
+              const message = eraserDirty
+                ? '저장하지 않은 지우기는 반영되지 않아요. 선택지 내용이 그림으로 바뀌어요. 계속할까요?'
+                : '선택지 내용이 그림으로 바뀌어요. 계속할까요?';
+              if (!(await confirmDialog({ message }))) return false;
+              return onChoiceSplit(boxes, w);
+            }}
+            onClear={async () => {
+              if (!onChoiceSplitClear) return false;
+              if (
+                !(await confirmDialog({
+                  message: '나누기를 풀면 잘린 선택지 그림이 지워져요. 계속할까요?',
+                }))
+              )
+                return false;
+              const ok = await onChoiceSplitClear();
+              if (ok) setShowSplit(false);
+              return ok;
             }}
           />
         )}

@@ -3,7 +3,8 @@
 import { Text } from '@mantine/core';
 
 import { InlineView } from '@/components/common/ProblemInline';
-import { useInlineDnd } from '@/components/common/ProblemInline/useInlineDnd';
+import { useInlineDnd } from '@/components/common/ProblemInline/InlineDnd';
+import type { InlineSlot } from '@/lib/inlineSlots';
 import type { InlineOut, MathResultOut } from '@/lib/types';
 
 import classes from './Problem.module.css';
@@ -12,6 +13,8 @@ import type { useProblemView } from './hooks/useProblemView';
 type View = ReturnType<typeof useProblemView>;
 
 interface Props {
+  // 이 문단(줄)이 어느 칸인지. 칸 사이로 조각을 끌어 옮길 때 쓴다.
+  slot: InlineSlot;
   inlines: InlineOut[];
   pathOf: (ii: number) => string;
   hintPaths: Set<string>;
@@ -19,11 +22,11 @@ interface Props {
   view: View;
   onEdit: (ii: number, inline: InlineOut) => void;
   onDelete: (ii: number) => void;
-  onMove: (from: number, to: number) => void;
 }
 
-// 문단 하나(또는 상자의 한 줄)의 조각들. 글·수식·그림을 끌어서 순서를 바꿀 수 있다.
+// 문단 하나(또는 상자의 한 줄)의 조각들. 글·수식·그림을 끌어서 순서를 바꾸거나 다른 칸으로 옮길 수 있다.
 export function InlineRow({
+  slot,
   inlines,
   pathOf,
   hintPaths,
@@ -31,14 +34,13 @@ export function InlineRow({
   view,
   onEdit,
   onDelete,
-  onMove,
 }: Props) {
   const { editingInline, setEditingInline, showMathEditor, setShowMathEditor, focusedPath } = view;
-  // 고치는 중에는 끌지 못하게 한다. 조각의 경로가 위치 번호라서, 순서가 바뀌면 고치던 조각이 어긋난다.
-  const dnd = useInlineDnd(onMove, inlines.length > 1 && !editingInline && !showMathEditor);
+  const dnd = useInlineDnd();
+  const zone = dnd.zone(slot, inlines.length);
 
   return (
-    <div className={classes.stemInlines}>
+    <div {...zone} className={`${classes.stemInlines} ${zone?.className ?? ''}`}>
       {inlines.length === 0 && (
         <Text span size="sm" c="dimmed">
           내용을 추가해 주세요
@@ -79,7 +81,7 @@ export function InlineRow({
                 ? () => onEdit(ii, { ...il, hwp_fix: il.hwp_fix ? undefined : true })
                 : undefined
             }
-            dnd={dnd.bind(ii)}
+            dnd={dnd.bind(slot, ii)}
           />
         );
       })}

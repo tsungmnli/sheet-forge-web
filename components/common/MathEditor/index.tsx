@@ -94,6 +94,14 @@ function cleanLatex(s: string): string {
   return normalizeSetLatex(s.replace(/\\placeholder(\[[^\]]*\])?\{([^}]*)\}/g, '$2')).trim();
 }
 
+// 커서가 연립방정식·행렬 같은 환경 안에 있는지: 커서 앞까지의 LaTeX에서 \begin이 \end보다 많으면 안이다.
+function insideEnvironment(mf: MathfieldElement): boolean {
+  const before = mf.getValue(0, mf.position, 'latex');
+  const opens = (before.match(/\\begin\{/g) ?? []).length;
+  const closes = (before.match(/\\end\{/g) ?? []).length;
+  return opens > closes;
+}
+
 // mathlive의 focus()는 옵션(preventScroll)을 받지 않으므로, 포커스 전후의 스크롤 위치를 직접 되돌린다.
 function focusWithoutScroll(mf: MathfieldElement) {
   const { scrollX, scrollY } = window;
@@ -114,6 +122,8 @@ export function MathEditor({ initialLatex, anchor, onSave, onCancel }: MathEdito
   const anchorRef = useRef<HTMLSpanElement | null>(null);
   const placedRef = useRef(false);
   const fieldRef = useRef<MathfieldElement | null>(null);
+  // 키 입력 처리기는 편집기를 열 때 한 번만 달리므로, 최신 저장 함수는 ref로 건너 부른다.
+  const saveRef = useRef<() => void>(() => {});
   // 위/아래는 수식의 화면 위치로만 정한다. 입력하다 편집기 높이가 바뀌어도 방향은 그대로다.
   // 스크롤·키보드로 수식이 움직여 지금 쪽이 비좁아지고 반대쪽이 확실히 넓을 때만 바꾼다.
   // 높이는 남은 자리에 맞춰 제한하고, 넘치면 편집기 안에서 스크롤한다.
@@ -183,6 +193,24 @@ export function MathEditor({ initialLatex, anchor, onSave, onCancel }: MathEdito
       mf.style.border = 'none';
       mf.style.outline = 'none';
       mf.style.background = 'transparent';
+      // Enter로 저장한다. 단, MathLive가 Enter를 쓰는 두 경우는 그대로 둔다:
+      //  - LaTeX 명령을 치는 중(\sin 같은): Enter는 명령 확정
+      //  - 연립방정식·행렬 안: Enter는 줄 추가(이때는 Ctrl/Cmd+Enter가 저장)
+      // 입력기(IME) 조합 중 Enter는 글자 확정이라 건드리지 않는다.
+      const field0 = mf;
+      mf.addEventListener(
+        'keydown',
+        (e) => {
+          if (e.key !== 'Enter' || e.isComposing) return;
+          if (field0.mode === 'latex') return;
+          const inEnv = insideEnvironment(field0);
+          if (inEnv && !(e.ctrlKey || e.metaKey)) return;
+          e.preventDefault();
+          e.stopPropagation();
+          saveRef.current();
+        },
+        true, // 캡처 단계: MathLive 자체 처리(줄 추가 등)보다 먼저 받는다
+      );
       host.appendChild(mf);
       fieldRef.current = mf;
       // 드롭다운은 위치 계산 전까지 문서 (0,0)에 있다. 자리를 잡은 뒤에 포커스한다(최대 30프레임 대기).
@@ -235,6 +263,9 @@ export function MathEditor({ initialLatex, anchor, onSave, onCancel }: MathEdito
   };
 
   const save = () => onSave(cleanLatex(fieldRef.current?.value ?? ''));
+  useEffect(() => {
+    saveRef.current = save;
+  });
 
   return (
     <Popover
@@ -322,12 +353,15 @@ export function MathEditor({ initialLatex, anchor, onSave, onCancel }: MathEdito
           ))}
         </div>
         <Group gap={4}>
-          <Button type="button" size="compact-md" title="Ctrl+Enter" onClick={save}>
+          <Button type="button" size="compact-md" title="Enter" onClick={save}>
             저장
           </Button>
           <Button type="button" size="compact-md" variant="subtle" color="gray" onClick={onCancel}>
             취소
           </Button>
+          <Text span fz={11} c="dimmed" ml={4}>
+            Enter 저장 · Esc 취소 (연립방정식 안에서는 Ctrl+Enter 저장)
+          </Text>
         </Group>
       </Popover.Dropdown>
     </Popover>

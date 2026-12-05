@@ -14,6 +14,8 @@ interface Props {
   saving: boolean;
   numberMode: NumberMode | null;
   onNumberModeChange: (mode: NumberMode) => void;
+  numberInline: boolean;
+  onNumberInlineChange: (inline: boolean) => void;
   numberFormat: string;
   onNumberFormatChange: (format: string) => void;
   onReorder: (from: number, to: number) => void;
@@ -26,6 +28,8 @@ export function ItemList({
   saving,
   numberMode,
   onNumberModeChange,
+  numberInline,
+  onNumberInlineChange,
   numberFormat,
   onNumberFormatChange,
   onReorder,
@@ -74,6 +78,18 @@ export function ItemList({
               }}
             />
           )}
+          <SegmentedControl
+            aria-label="문항 번호 위치"
+            disabled={saving}
+            value={numberInline ? 'inline' : 'line'}
+            data={[
+              { value: 'line', label: '번호 줄 따로' },
+              { value: 'inline', label: '번호와 같은 줄' },
+            ]}
+            onChange={(v) => {
+              if ((v === 'inline') !== numberInline) onNumberInlineChange(v === 'inline');
+            }}
+          />
           {/* 정렬 기준인 원래 번호가 화면에 보일 때만 정렬 단추를 보여 준다 */}
           {numberMode === 'source' && items.length > 1 && (
             <Tooltip label="번호가 작은 문제부터 늘어놓아요. 번호가 없는 문제는 맨 뒤로 가요.">

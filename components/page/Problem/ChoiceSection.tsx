@@ -4,6 +4,8 @@ import { ActionIcon, Button, Group, Paper, Stack, Text } from '@mantine/core';
 import { IconArrowDown, IconArrowUp, IconPlus, IconTrash } from '@tabler/icons-react';
 
 import { InlineView } from '@/components/common/ProblemInline';
+import { useInlineDnd } from '@/components/common/ProblemInline/InlineDnd';
+import { confirmDialog } from '@/lib/confirm';
 import { choiceBlockPrefix, choiceInlinePath } from '@/lib/stemPath';
 import type { ChoicesOut, MathResultOut } from '@/lib/types';
 
@@ -23,10 +25,12 @@ interface Props {
   mathResults: Record<string, MathResultOut>;
   view: View;
   editing: Editing;
+  // 선택지가 그림 안에 들어 있는 문제인지
+  inFigure: boolean;
 }
 
 // 선택지: 추가(최대 5개)·없음, 순서 바꾸기·삭제, 선택지 안의 글/수식 조각 편집
-export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }: Props) {
+export function ChoiceSection({ choices, hintPaths, mathResults, view, editing, inFigure }: Props) {
   const { editingInline, setEditingInline, showMathEditor, setShowMathEditor, focusedPath } = view;
   const {
     addChoice,
@@ -39,6 +43,20 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }
   } = editing;
 
   const items = choices?.items ?? [];
+  const dnd = useInlineDnd();
+
+  // 선택지가 그림에 있는데 직접 추가하면 출력물에 선택지가 두 번 나올 수 있어 한 번 확인한다.
+  const addFirstChoice = async () => {
+    if (inFigure) {
+      const yes = await confirmDialog({
+        message:
+          '선택지는 이미 그림에 들어 있어요. 직접 추가하면 출력물에 두 번 나올 수 있어요. 그래도 추가할까요?',
+        confirmLabel: '추가하기',
+      });
+      if (!yes) return;
+    }
+    addChoice();
+  };
 
   return (
     <Stack gap="xs">
@@ -53,7 +71,7 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }
               variant="light"
               color="gray"
               leftSection={<IconPlus size={15} />}
-              onClick={addChoice}
+              onClick={() => void addFirstChoice()}
             >
               선택지 추가
             </Button>
@@ -76,6 +94,12 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }
           )}
         </Group>
       </Group>
+
+      {inFigure && (
+        <Text size="sm" c="dimmed">
+          선택지는 위의 그림에 들어 있어요. 따로 입력하지 않아도 돼요.
+        </Text>
+      )}
 
       {items.map((choice, ci) => (
         <Paper
@@ -118,7 +142,10 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }
             </ActionIcon>
           </Group>
 
-          <div className={`${classes.stemInlines} ${classes.choiceBody}`}>
+          <div
+            {...dnd.zone({ kind: 'choice', c: ci }, choice.length)}
+            className={`${classes.stemInlines} ${classes.choiceBody} ${dnd.zone({ kind: 'choice', c: ci }, choice.length)?.className ?? ''}`}
+          >
             {choice.length === 0 && (
               <Text span size="sm" c="dimmed">
                 내용을 추가해 주세요
@@ -163,6 +190,7 @@ export function ChoiceSection({ choices, hintPaths, mathResults, view, editing }
                           })
                       : undefined
                   }
+                  dnd={dnd.bind({ kind: 'choice', c: ci }, ii)}
                 />
               );
             })}

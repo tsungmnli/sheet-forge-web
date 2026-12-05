@@ -2,6 +2,9 @@
 
 import { Alert, Paper, SimpleGrid, Stack, Text } from '@mantine/core';
 
+import { InlineDndProvider } from '@/components/common/ProblemInline/InlineDnd';
+import { slotPath } from '@/lib/inlineSlots';
+
 import { BottomBar } from './BottomBar';
 import { ChoiceSection } from './ChoiceSection';
 import { CropPane } from './CropPane';
@@ -48,61 +51,73 @@ export function ProblemClient({ examId, problemId }: { examId: string; problemId
         <CropPane cropUrl={cropUrl} view={view} />
 
         <Paper withBorder radius="md" p="md">
-          <Stack gap="lg">
-            {/* 다시 읽기만 실패해서 이전에 읽은 내용을 그대로 둔 경우 */}
-            {!isFailed && !isRecognizing && !isConfirmed && problem.fail_reason && (
-              <Alert color="yellow" variant="light" title="다시 읽기에 실패했어요">
-                이전에 읽은 내용은 그대로 두었어요. {problem.fail_reason}
-              </Alert>
-            )}
+          {/* 본문·상자·표·선택지 사이로 조각을 끌어 옮긴다. 고치는 중에는 끌지 못하게 한다(조각 경로가 위치 번호라서 어긋난다). */}
+          <InlineDndProvider
+            enabled={!view.editingInline && !view.showMathEditor}
+            onMove={editing.moveInline}
+            onMoved={(dest) => view.focusInline(slotPath(dest.slot, dest.index), false)}
+          >
+            <Stack gap="lg">
+              {/* 다시 읽기만 실패해서 이전에 읽은 내용을 그대로 둔 경우 */}
+              {!isFailed && !isRecognizing && !isConfirmed && problem.fail_reason && (
+                <Alert color="yellow" variant="light" title="다시 읽기에 실패했어요">
+                  이전에 읽은 내용은 그대로 두었어요. {problem.fail_reason}
+                </Alert>
+              )}
 
-            {(isFailed || isEmpty) && (
-              <Stack gap={4} align="center" py="lg">
-                <Text>읽은 결과가 없어요.</Text>
-                {isFailed && problem.fail_reason && (
-                  <Text c="red.7" size="sm" ta="center">
-                    {problem.fail_reason}
+              {(isFailed || isEmpty) && (
+                <Stack gap={4} align="center" py="lg">
+                  <Text>읽은 결과가 없어요.</Text>
+                  {isFailed && problem.fail_reason && (
+                    <Text c="red.7" size="sm" ta="center">
+                      {problem.fail_reason}
+                    </Text>
+                  )}
+                  <Text c="dimmed" size="sm">
+                    원본을 보며 직접 입력해 주세요.
                   </Text>
-                )}
-                <Text c="dimmed" size="sm">
-                  원본을 보며 직접 입력해 주세요.
-                </Text>
-              </Stack>
-            )}
+                </Stack>
+              )}
 
-            <StemSection
-              stem={problem.content.stem}
-              hintPaths={hintPaths}
-              mathResults={actions.mathResults}
-              view={view}
-              editing={editing}
-            />
+              <StemSection
+                stem={problem.content.stem}
+                hintPaths={hintPaths}
+                mathResults={actions.mathResults}
+                view={view}
+                editing={editing}
+              />
 
-            <FigureSection
-              figures={problem.content.figures ?? []}
-              removedFigures={problem.removed_figures ?? []}
-              cropUrl={cropUrl}
-              locked={isConfirmed || isRecognizing}
-              figs={figs}
-              redrawHrefFor={(id) => `/exams/${examId}/problems/${problemId}/figures/${id}/redraw`}
-            />
+              <FigureSection
+                figures={problem.content.figures ?? []}
+                removedFigures={problem.removed_figures ?? []}
+                cropUrl={cropUrl}
+                choiceCount={problem.content.choices?.items.length ?? 0}
+                locked={isConfirmed || isRecognizing}
+                figs={figs}
+                onWidthChange={editing.setFigureWidth}
+                redrawHrefFor={(id) =>
+                  `/exams/${examId}/problems/${problemId}/figures/${id}/redraw`
+                }
+              />
 
-            <ChoiceSection
-              choices={problem.content.choices}
-              hintPaths={hintPaths}
-              mathResults={actions.mathResults}
-              view={view}
-              editing={editing}
-            />
+              <ChoiceSection
+                choices={problem.content.choices}
+                inFigure={hints.some((h) => h.kind === 'figure_choices')}
+                hintPaths={hintPaths}
+                mathResults={actions.mathResults}
+                view={view}
+                editing={editing}
+              />
 
-            <ProblemNotices
-              blockers={blockers}
-              hints={hints}
-              isConfirmed={isConfirmed}
-              onFocusBlocker={(path) => view.focusInline(path, true)}
-              onFocusHint={(path) => view.focusInline(path, false)}
-            />
-          </Stack>
+              <ProblemNotices
+                blockers={blockers}
+                hints={hints}
+                isConfirmed={isConfirmed}
+                onFocusBlocker={(path) => view.focusInline(path, true)}
+                onFocusHint={(path) => view.focusInline(path, false)}
+              />
+            </Stack>
+          </InlineDndProvider>
         </Paper>
       </SimpleGrid>
 
